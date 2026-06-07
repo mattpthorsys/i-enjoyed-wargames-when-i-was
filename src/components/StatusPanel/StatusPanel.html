@@ -11,6 +11,11 @@
   <div class="meter-row"><span>MEDICAL LOAD</span><strong>{{ String(Math.round(state.medicalLoad)).padStart(2, "0") }}%</strong></div>
   <div class="meter-row"><span>INTEL CONF.</span><strong>{{ Math.round(state.intel) }}%</strong></div>
   <div class="meter-row"><span>ESCALATION</span><strong>DEFCON {{ state.escalation }}</strong></div>
+  <div v-if="state.mode === 'exercise'" class="objective-readout" :class="{ favorable: objective.favorable }">
+    <span>MISSION OBJECTIVE</span>
+    <strong>{{ objective.name }}</strong>
+    <small>{{ objective.progress }}</small>
+  </div>
 
   <h2 class="subhead">AVAILABLE ASSETS</h2>
   <div class="assets">

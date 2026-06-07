@@ -34,44 +34,83 @@
 
   <h2 class="subhead">{{ state.activeSide === "red" ? "OFFENSIVE OPTIONS" : "DEFENSIVE OPTIONS" }}</h2>
   <div class="actions">
-    <button
-      v-for="action in actions"
-      :key="action.id"
-      class="action"
-      :class="{
-        selected: state.selectedActionId === action.id,
-        'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'action' && tutorialStep.target === action.id,
-      }"
-      type="button"
-      :data-action="action.id"
-      :disabled="actionDisabled(action)"
-      @click="selectAction(action.id)"
-      @contextmenu.prevent="showActionHelp($event, action)"
-    >
-      <span class="action-icon-frame">
-        <IconGlyph :name="action.icon" :label="action.name" :size="27" />
-        <kbd>{{ action.key }}</kbd>
-      </span>
-      <span class="action-copy">
-        <b>{{ action.name }}</b>
-        <span>{{ action.costLabel }}</span>
-        <small v-if="'description' in action">{{ action.description }}</small>
-      </span>
-    </button>
+    <div v-for="action in actions" :key="action.id" class="action-row">
+      <button
+        class="action"
+        :class="{
+          selected: state.selectedActionId === action.id,
+          'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'action' && tutorialStep.target === action.id,
+        }"
+        type="button"
+        :data-action="action.id"
+        :disabled="actionDisabled(action)"
+        @click="selectAction(action.id)"
+        @contextmenu.prevent="showActionHelp($event, action)"
+        @keydown.f1.prevent="showActionHelp($event, action)"
+      >
+        <span class="action-icon-frame">
+          <IconGlyph :name="action.icon" :label="action.name" :size="27" />
+          <kbd>{{ action.key }}</kbd>
+        </span>
+        <span class="action-copy">
+          <b>{{ action.name }}</b>
+          <span>{{ action.costLabel }}</span>
+          <small>{{ action.description }}</small>
+        </span>
+      </button>
+      <button
+        class="context-help-trigger"
+        type="button"
+        :aria-label="`Explain ${action.name}`"
+        @click="showActionHelp($event, action)"
+      >?</button>
+    </div>
   </div>
 
-  <button
-    v-if="!aiVsAi"
-    class="commit-button"
-    :class="{ 'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'commit' }"
-    type="button"
-    :disabled="!canCommit"
-    @click="commit"
-    @contextmenu.prevent="showCommitHelp($event)"
+  <template v-if="!aiVsAi">
+  <div class="control-with-help">
+    <button
+      class="commit-button"
+      :class="{ 'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'commit' }"
+      type="button"
+      :disabled="!canCommit"
+      @click="commit"
+      @contextmenu.prevent="showCommitHelp($event)"
+      @keydown.f1.prevent="showCommitHelp($event)"
+    >
+      <IconGlyph :name="state.activeSide === 'red' ? 'offense' : 'defense'" :size="20" />
+      COMMIT {{ state.activeSide === "red" ? "RED" : "BLUE" }} ORDER [ENTER]
+    </button>
+    <button
+      class="context-help-trigger"
+      type="button"
+      aria-label="Explain commit order"
+      @click="showCommitHelp($event)"
+    >?</button>
+  </div>
+
+  <div
+    v-if="state.mode === 'exercise' && state.activeSide === 'blue'"
+    class="contingency-controls"
   >
-    <IconGlyph :name="state.activeSide === 'red' ? 'offense' : 'defense'" :size="20" />
-    COMMIT {{ state.activeSide === "red" ? "RED" : "BLUE" }} ORDER [ENTER]
-  </button>
+    <button
+      v-if="!state.contingency"
+      class="terminal-button"
+      type="button"
+      data-queue-contingency
+      :disabled="!canQueueContingency"
+      @click="queueContingency"
+    >
+      [ ARM SELECTED ORDER FOR NEXT BLUE PHASE // C ]
+    </button>
+    <template v-else>
+      <p>CONTINGENCY ARMED // {{ contingencyLabel }}</p>
+      <button class="terminal-button" data-cancel-contingency type="button" @click="cancelContingency">
+        [ CANCEL CONTINGENCY // C ]
+      </button>
+    </template>
+  </div>
+  </template>
 
   <div v-else class="spectator-controls">
     <button class="terminal-button" type="button" @click="toggleAutoplay" @contextmenu.prevent="showAutoplayHelp($event)">
@@ -89,11 +128,11 @@
   </div>
 
   <!-- Custom Context Menu for Moves and Controls -->
-  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu">
-    <div class="context-menu-popup" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }">
+  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu" @keydown.esc="closeContextMenu">
+    <div class="context-menu-popup" role="dialog" aria-modal="true" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }" @click.stop>
       <div class="context-menu-title">{{ contextMenu.title }}</div>
       <div class="context-menu-content">{{ contextMenu.content }}</div>
-      <div class="context-menu-dismiss">[ CLICK TO CLOSE ]</div>
+      <button class="context-menu-dismiss" type="button" autofocus @click="closeContextMenu">[ CLOSE ]</button>
     </div>
   </div>
 </aside>

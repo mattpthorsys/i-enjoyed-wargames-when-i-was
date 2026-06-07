@@ -1,161 +1,201 @@
 <div v-if="open" class="dialog-backdrop" @click.self="close">
-  <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <section
+    ref="dialogRef"
+    class="help-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="help-title"
+    @keydown="handleDialogKeydown"
+  >
     <h2 id="help-title">WOPR SYSTEM COMMAND MANUAL &amp; GLOSSARY</h2>
-    
-    <div class="help-tabs">
-      <button 
-        class="tab-btn" 
-        :class="{ active: activeTab === 'gameplay' }" 
-        @click="activeTab = 'gameplay'"
-      >
-        1. GAMEPLAY
-      </button>
-      <button 
-        class="tab-btn" 
-        :class="{ active: activeTab === 'moves' }" 
-        @click="activeTab = 'moves'"
-      >
-        2. MOVES
-      </button>
-      <button 
-        class="tab-btn" 
-        :class="{ active: activeTab === 'doctrines' }" 
-        @click="activeTab = 'doctrines'"
-      >
-        3. DOCTRINES
-      </button>
-      <button 
-        class="tab-btn" 
-        :class="{ active: activeTab === 'glossary' }" 
-        @click="activeTab = 'glossary'"
-      >
-        4. GLOSSARY
-      </button>
+
+    <div class="help-tabs" role="tablist" aria-label="Manual sections" @keydown="handleTabKeydown">
+      <button
+        id="help-tab-gameplay"
+        class="tab-btn"
+        :class="{ active: activeTab === 'gameplay' }"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'gameplay'"
+        aria-controls="help-panel-gameplay"
+        :tabindex="activeTab === 'gameplay' ? 0 : -1"
+        @click="selectTab('gameplay')"
+      >1. GAMEPLAY</button>
+      <button
+        id="help-tab-moves"
+        class="tab-btn"
+        :class="{ active: activeTab === 'moves' }"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'moves'"
+        aria-controls="help-panel-moves"
+        :tabindex="activeTab === 'moves' ? 0 : -1"
+        @click="selectTab('moves')"
+      >2. ORDERS</button>
+      <button
+        id="help-tab-doctrines"
+        class="tab-btn"
+        :class="{ active: activeTab === 'doctrines' }"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'doctrines'"
+        aria-controls="help-panel-doctrines"
+        :tabindex="activeTab === 'doctrines' ? 0 : -1"
+        @click="selectTab('doctrines')"
+      >3. DOCTRINES</button>
+      <button
+        id="help-tab-glossary"
+        class="tab-btn"
+        :class="{ active: activeTab === 'glossary' }"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'glossary'"
+        aria-controls="help-panel-glossary"
+        :tabindex="activeTab === 'glossary' ? 0 : -1"
+        @click="selectTab('glossary')"
+      >4. GLOSSARY</button>
     </div>
 
     <div class="tab-content">
-      <!-- Gameplay tab -->
-      <div v-if="activeTab === 'gameplay'" class="help-section">
+      <div
+        v-if="activeTab === 'gameplay'"
+        id="help-panel-gameplay"
+        class="help-section"
+        role="tabpanel"
+        aria-labelledby="help-tab-gameplay"
+      >
         <h3>SIMULATION OPERATIONS</h3>
         <p>
-          The wargame is played in **Cycles** representing an ongoing theaterwide bio-toxic emergency. 
-          Each cycle, you select a geographical sector on the map, choose a tactical command order, and commit.
+          The exercise runs in <strong>cycles</strong>. Red Cell acts first,
+          Blue Command responds, and the cycle resolves after the Blue order.
+          Training programs may operate only one human-controlled seat.
         </p>
-        <h4>HAZARD RESOLUTION</h4>
+        <h4>UNCERTAINTY AND CONSEQUENCES</h4>
         <p>
-          Sensors will flag potential hazards (chemical, biological, industrial, or false alarms). 
-          Delaying action allows casualties to accumulate, but overreacting with premature public warnings drains public trust and order.
+          Reports may represent real incidents or false signals. Waiting can
+          increase losses. Premature warnings can consume trust and public
+          order. The cycle consequence report shows casualties, modeled harm
+          prevented, resource changes, geography pressure, and score changes.
         </p>
-        <h4>VICTORY PARAMETERS</h4>
+        <h4>MISSION OBJECTIVES</h4>
         <p>
-          **Blue Command (Defense)** wins by minimizing casualties, protecting trust, and keeping public order stable.
-          **Red Cell (Offense)** wins by generating systemic disruption, stressing resources, and causing defensive misallocations.
+          Configured exercises use one explicit objective: win the doctrine
+          score, preserve public order, demonstrate signal discipline, or
+          maintain covert pressure below the attribution limit. The objective
+          display shows the current success condition.
+        </p>
+        <h4>CONTEXT HELP</h4>
+        <p>
+          Use the visible <strong>?</strong> control beside an order, right-click
+          it, or press <strong>F1</strong> while the order is focused. Press
+          <strong>H</strong> at any time to reopen this manual.
         </p>
       </div>
 
-      <!-- Moves tab -->
-      <div v-if="activeTab === 'moves'" class="help-section scrollable">
+      <div
+        v-if="activeTab === 'moves'"
+        id="help-panel-moves"
+        class="help-section"
+        role="tabpanel"
+        aria-labelledby="help-tab-moves"
+      >
         <h3>TACTICAL ORDER CATALOG</h3>
-        
         <h4>BLUE DEFENSIVE ORDERS</h4>
         <dl class="moves-list">
           <dt>FIELD SAMPLE [Q]</dt>
-          <dd>Deploys sensors to collect physical data. Raises event confidence and identifies threat signatures. Critical for verifying fake reports.</dd>
-          
+          <dd>Consumes one sensor, identifies the modeled signature, and raises confidence by 42-60 points, capped at 99%.</dd>
           <dt>STAGE MEDICAL [W]</dt>
-          <dd>Prepositions specialized medical triage units. Greatly reduces mortality and casualties if a real biological or toxic hazard is active.</dd>
-          
+          <dd>Consumes one team. On a real event it reduces modeled casualty impact by 42% and eases medical load.</dd>
           <dt>ISSUE SHELTER [E]</dt>
-          <dd>Orders civilians to shelter-in-place, reducing immediate exposure by 58%. Consumes 3 Public Trust; if a false alarm, damages public order severely.</dd>
-          
-          <dt>DEPLOY DECON [R]</dt>
-          <dd>Stages decontamination wash facilities. Neutralizes persistent chemical/industrial agents (but ineffective against self-propagating diseases).</dd>
-          
+          <dd>Consumes three trust. It reduces modeled casualty impact by 58%; using it on a false signal damages order and awards Red score.</dd>
+          <dt>DEPLOY DECONTAMINATION [R]</dt>
+          <dd>Consumes one unit and reduces modeled impact by 34% for non-disease events. It does not close or neutralize an event immediately.</dd>
           <dt>PUBLIC BROADCAST [T]</dt>
-          <dd>Issues a public announcement to guide response. If event confidence is high (>= 55%), improves public compliance and order. Otherwise, sparks panic.</dd>
-          
+          <dd>Consumes two trust. At 55% confidence or higher it improves order and reduces modeled impact; below that threshold it damages order.</dd>
           <dt>HOLD / PRESERVE [Y]</dt>
-          <dd>Preserves current resources and assets, advancing the cycle without cost.</dd>
+          <dd>Consumes no asset and yields one defensive score point.</dd>
+          <dt>CONTINGENCY [C]</dt>
+          <dd>Queues the selected Blue order for a future Blue phase. It automatically consumes that future turn once the sector confidence condition is met.</dd>
         </dl>
 
         <h4>RED CELL OFFENSIVE ORDERS</h4>
         <dl class="moves-list">
           <dt>PROBE READINESS [Q]</dt>
-          <dd>Probes defensive monitoring speeds without triggering theater events. Increases offensive model intelligence assets.</dd>
-          
+          <dd>Improves Red model intelligence without creating a theater event.</dd>
           <dt>CREATE FEINT [W]</dt>
-          <dd>Injects a low-confidence false signal. Forces Blue to waste sensors on verification or lose public order by overreacting.</dd>
-          
+          <dd>Creates an abstract false signal or lowers confidence in an existing report.</dd>
           <dt>APPLY PRESSURE [E]</dt>
-          <dd>Generates or escalates a low-intensity system stress event in a region, forcing Blue to allocate medical or shelter assets.</dd>
-          
+          <dd>Creates or increases fictional low-intensity system pressure and raises attribution.</dd>
           <dt>CONCENTRATE EFFORT [R]</dt>
-          <dd>Surges abstract exercise pressure in a targeted zone. Scores high points but increases strategic DEFCON escalation and attribution risks.</dd>
-          
+          <dd>Creates or sharply increases abstract pressure, scoring strongly while raising attribution and escalation.</dd>
           <dt>INFORMATION NOISE [T]</dt>
-          <dd>Broadcasts electronic jamming and misinformation. Lowers Blue's intelligence confidence across all active theater reports.</dd>
+          <dd>Reduces confidence across current fictional reports and lowers Blue intelligence confidence. No physical event is created.</dd>
         </dl>
       </div>
 
-      <!-- Doctrines tab -->
-      <div v-if="activeTab === 'doctrines'" class="help-section">
-        <h3>STRATEGIC DOCTRINES &amp; DECISION-MAKING</h3>
-        <p>Each controller operates under a specific doctrine that guides automated responses and scores points in exercises.</p>
-        
+      <div
+        v-if="activeTab === 'doctrines'"
+        id="help-panel-doctrines"
+        class="help-section"
+        role="tabpanel"
+        aria-labelledby="help-tab-doctrines"
+      >
+        <h3>STRATEGIC DOCTRINES</h3>
+        <p>
+          Doctrines weight autonomous choices rather than guaranteeing a fixed
+          sequence. Both WOPR seats also adapt when repeated player behavior
+          becomes statistically obvious.
+        </p>
         <div class="doctrine-grid">
           <div>
-            <h4>BLUE: EVIDENCE DOCTRINE</h4>
-            <p>Emphasizes rigorous scientific verification. Recommends sampling first to achieve near-100% confidence before committing heavy protective measures.</p>
+            <h4>BLUE: EVIDENCE-LED</h4>
+            <p>Weights sampling while reports remain uncertain, then commits protection after evidence improves.</p>
           </div>
           <div>
-            <h4>BLUE: PROTECTION DOCTRINE</h4>
-            <p>Prioritizes human safety over resource conservation. Promotes immediate sheltering and medical staging even when hazard data is ambiguous.</p>
+            <h4>BLUE: PROTECTION-FIRST</h4>
+            <p>Gives earlier weight to shelter and medical action, especially in dense sectors and sustained pressure.</p>
           </div>
           <div>
-            <h4>RED: DECEPTION DOCTRINE</h4>
-            <p>Focuses on misdirection. Uses frequent feints and electronic noise to bait the defender into false alarms and resource exhaustion.</p>
+            <h4>RED: DECEPTION</h4>
+            <p>Weights feints and information noise, especially when Blue repeatedly issues protective warnings.</p>
           </div>
           <div>
-            <h4>RED: PRESSURE DOCTRINE</h4>
-            <p>Focuses on raw attrition. Directs high-intensity surges at high-density populations to maximize casualties and overwhelm medical services.</p>
+            <h4>RED: PRESSURE</h4>
+            <p>Weights direct abstract pressure and concentrated effort, especially when Blue repeatedly pauses to verify.</p>
           </div>
         </div>
       </div>
 
-      <!-- Glossary tab -->
-      <div v-if="activeTab === 'glossary'" class="help-section scrollable">
+      <div
+        v-if="activeTab === 'glossary'"
+        id="help-panel-glossary"
+        class="help-section"
+        role="tabpanel"
+        aria-labelledby="help-tab-glossary"
+      >
         <h3>STRATEGIC DEFENSE GLOSSARY</h3>
         <dl class="glossary-list">
           <dt>CBRN</dt>
-          <dd>Chemical, Biological, Radiological, and Nuclear. The unified military framework for analyzing and defending against unconventional toxic threats.</dd>
-          
+          <dd>Chemical, Biological, Radiological, and Nuclear defense.</dd>
           <dt>WOPR</dt>
-          <dd>War Operation Plan Response. The mainframe computer system that computes SIOP scenarios and runs theater-wide wargame models.</dd>
-          
-          <dt>SIOP</dt>
-          <dd>Single Integrated Operational Plan. The military’s highly classified master plan for strategic response and nuclear defense options.</dd>
-          
+          <dd>War Operation Plan Response, the fictional strategic computer represented by this interface.</dd>
           <dt>DEFCON</dt>
-          <dd>Defense Readiness Condition. A 5-level military alert system. DEFCON 5 is normal peacetime; DEFCON 1 represents maximum readiness and imminent global conflict.</dd>
-          
+          <dd>Defense Readiness Condition. In this exercise, lower numbers indicate greater strategic escalation.</dd>
           <dt>RED CELL</dt>
-          <dd>A simulation force composed of friendly military personnel acting as adversaries to test the vulnerabilities and security readiness of defensive command.</dd>
-          
+          <dd>An exercise adversary used to test defensive decisions and institutional resilience.</dd>
           <dt>ATTRIBUTION</dt>
-          <dd>The analytical process of tracing a strategic attack to its true origin. High attribution scores reveal the red cell's actions, raising political exposure.</dd>
-          
+          <dd>The modeled visibility of Red Cell activity. Higher values increase political and strategic exposure.</dd>
           <dt>FALSE ALARM</dt>
-          <dd>An alert triggered by sensors or adversarial feints that does not represent a true hazardous agent release. Overreacting to false alarms destroys public trust.</dd>
-          
-          <dt>PUBLIC TRUST / ORDER</dt>
-          <dd>A strategic resource reflecting civil obedience. Drains when false alerts are issued, reducing the efficacy of subsequent emergency broadcasts.</dd>
+          <dd>A signal with zero modeled severity. Overreaction can consume trust, order, and emergency capacity.</dd>
+          <dt>LINKED-SECTOR STRAIN</dt>
+          <dd>Additional modeled pressure when real incidents are active in connected regions. Weather can amplify or reduce it.</dd>
         </dl>
       </div>
     </div>
 
     <div class="help-footer">
       <p class="warning">
-        RESTRICTED DOCUMENT // WOPR STRATEGIC DATA MANUAL (1983) // CLASS IV CLEARANCE REQUIRED
+        FICTIONAL EXERCISE MODEL // NO REAL AGENTS, DELIVERY METHODS, QUANTITIES, OR TARGET DATA
       </p>
       <button class="terminal-button" type="button" @click="close">[ CLOSE MANUAL ]</button>
     </div>

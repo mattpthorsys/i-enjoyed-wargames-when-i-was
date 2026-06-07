@@ -6,6 +6,12 @@ export type Side = "blue" | "red";
 
 export type ScenarioProfile = "defense" | "offense" | "both";
 
+export type ScenarioObjective =
+  | "balanced"
+  | "preserveOrder"
+  | "verification"
+  | "lowAttribution";
+
 export type ControllerType = "human" | "ai";
 
 export type BlueDoctrine = "evidence" | "protection";
@@ -75,10 +81,18 @@ export interface ProgramDefinition {
 
 export interface ScenarioConfig {
   profile: ScenarioProfile;
+  objective: ScenarioObjective;
   blueController: ControllerType;
   redController: ControllerType;
   blueDoctrine: BlueDoctrine;
   redDoctrine: RedDoctrine;
+}
+
+export interface ScenarioObjectiveDefinition {
+  id: ScenarioObjective;
+  name: string;
+  description: string;
+  icon: IconName;
 }
 
 export interface Region {
@@ -151,6 +165,32 @@ export interface OffenseAssets {
 export interface CycleRecord {
   cycle: number;
   casualties: number;
+}
+
+export interface ContingencyOrder {
+  regionId: string;
+  actionId: DefenseActionId;
+  minimumConfidence: number;
+  armedCycle: number;
+}
+
+export interface CycleReport {
+  cycle: number;
+  casualties: number;
+  preventedCasualties: number;
+  trustSpent: number;
+  intelChange: number;
+  defenseScoreChange: number;
+  redScoreChange: number;
+  closedEvents: number;
+  geographicPressure: number;
+  summary: string;
+}
+
+export interface ObjectiveStatus {
+  name: string;
+  progress: string;
+  favorable: boolean;
 }
 
 export type HistoryActor = Side | "system";
@@ -252,6 +292,9 @@ export interface GameState {
   redScore: number;
   opponentStatus: string;
   lastActionId: ActionId | null;
+  blueActionCounts: Record<DefenseActionId, number>;
+  redActionCounts: Record<OffenseActionId, number>;
+  contingency: ContingencyOrder | null;
   tutorialStep: number;
   autoplay: boolean;
   aiDelay: number;
@@ -269,6 +312,8 @@ export interface OrderResult {
 export interface CycleResult {
   ended: boolean;
   cycleCasualties: number;
+  preventedCasualties: number;
+  geographicPressure: number;
   closedEvents: ActiveEvent[];
 }
 

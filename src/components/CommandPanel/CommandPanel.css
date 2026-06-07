@@ -5,6 +5,31 @@
   gap: 9px;
 }
 
+.action-row,
+.control-with-help {
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  gap: 4px;
+}
+
+.action-row .action {
+  width: 100%;
+}
+
+.context-help-trigger {
+  border: 1px solid var(--line);
+  color: var(--dim);
+  background: transparent;
+  cursor: help;
+  font: 12px "Courier New", monospace;
+}
+
+.context-help-trigger:hover,
+.context-help-trigger:focus {
+  border-color: var(--green);
+  color: var(--bright);
+}
+
 .action-icon-frame {
   display: grid;
   min-height: 38px;
@@ -31,4 +56,31 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.control-with-help .commit-button {
+  margin-top: 10px;
+}
+
+.control-with-help .context-help-trigger {
+  margin-top: 10px;
+}
+
+.contingency-controls {
+  margin-top: 8px;
+  border: 1px dotted var(--line);
+  padding: 7px;
+}
+
+.contingency-controls .terminal-button {
+  width: 100%;
+  padding: 7px;
+  font-size: 8px;
+}
+
+.contingency-controls p {
+  margin: 0 0 6px;
+  color: var(--amber);
+  font-size: 8px;
+  line-height: 1.4;
 }

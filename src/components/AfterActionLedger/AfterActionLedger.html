@@ -9,28 +9,34 @@
 
   <div v-if="entries.length" class="ledger-grid">
     <div class="history-list" role="list" aria-label="Command history">
-      <button
-        v-for="entry in entries"
-        :key="entry.id"
-        class="history-entry"
-        :class="[entry.actor, { selected: selectedId === entry.id }]"
-        type="button"
-        role="listitem"
-        :data-history-id="entry.id"
-        @click="selectedId = entry.id"
-        @contextmenu.prevent="showEntryHelp($event, entry)"
-      >
-        <span class="history-icon">
-          <IconGlyph :name="entry.icon" :label="entry.action" :size="24" />
-        </span>
-        <span class="history-sequence">
-          #{{ String(entry.sequence).padStart(2, "0") }}
-          // CYCLE {{ String(entry.cycle).padStart(2, "0") }}
-        </span>
-        <strong>{{ actorLabel(entry) }}</strong>
-        <span>{{ entry.action }}{{ entry.regionCode ? ` // ${entry.regionCode}` : "" }}</span>
-        <small>{{ entry.result }}</small>
-      </button>
+      <div v-for="entry in entries" :key="entry.id" class="history-row" role="listitem">
+        <button
+          class="history-entry"
+          :class="[entry.actor, { selected: selectedId === entry.id }]"
+          type="button"
+          :data-history-id="entry.id"
+          @click="selectedId = entry.id"
+          @contextmenu.prevent="showEntryHelp($event, entry)"
+          @keydown.f1.prevent="showEntryHelp($event, entry)"
+        >
+          <span class="history-icon">
+            <IconGlyph :name="entry.icon" :label="entry.action" :size="24" />
+          </span>
+          <span class="history-sequence">
+            #{{ String(entry.sequence).padStart(2, "0") }}
+            // CYCLE {{ String(entry.cycle).padStart(2, "0") }}
+          </span>
+          <strong>{{ actorLabel(entry) }}</strong>
+          <span>{{ entry.action }}{{ entry.regionCode ? ` // ${entry.regionCode}` : "" }}</span>
+          <small>{{ entry.result }}</small>
+        </button>
+        <button
+          class="history-help-trigger"
+          type="button"
+          :aria-label="`Explain ledger record ${entry.sequence}`"
+          @click="showEntryHelp($event, entry)"
+        >?</button>
+      </div>
     </div>
 
     <article v-if="selectedEntry" class="history-inspector" :class="selectedEntry.actor">
@@ -101,11 +107,11 @@
   <p v-else class="dim">No player orders were recorded.</p>
 
   <!-- Custom Context Menu for Ledger Entries -->
-  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu">
-    <div class="context-menu-popup" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }">
+  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu" @keydown.esc="closeContextMenu">
+    <div class="context-menu-popup" role="dialog" aria-modal="true" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }" @click.stop>
       <div class="context-menu-title">{{ contextMenu.title }}</div>
       <div class="context-menu-content">{{ contextMenu.content }}</div>
-      <div class="context-menu-dismiss">[ CLICK TO CLOSE ]</div>
+      <button class="context-menu-dismiss" type="button" autofocus @click="closeContextMenu">[ CLOSE ]</button>
     </div>
   </div>
 </section>

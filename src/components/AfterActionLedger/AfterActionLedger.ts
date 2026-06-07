@@ -44,7 +44,7 @@ export default defineComponent({
       return "WOPR RESOLUTION";
     }
 
-    function showEntryHelp(event: MouseEvent, entry: TurnHistoryEntry): void {
+    function showEntryHelp(event: Event, entry: TurnHistoryEntry): void {
       const seqStr = String(entry.sequence).padStart(2, "0");
       const title = `LEDGER RECORD #${seqStr} (CYCLE ${entry.cycle})`;
       const actorName = actorLabel(entry);
@@ -53,8 +53,26 @@ export default defineComponent({
       
       const content = `Simulation logs indicate ${actorName} initiated '${actionName}' ${sectorName}. Result: ${entry.result}. Click entry to display full detailed metrics and snapshot charts in the inspector.`;
       
-      const x = Math.min(event.clientX, window.innerWidth - 300);
-      const y = Math.min(event.clientY, window.innerHeight - 200);
+      const target =
+        event.currentTarget instanceof HTMLElement
+          ? event.currentTarget.getBoundingClientRect()
+          : null;
+      const pointerX =
+        event instanceof MouseEvent && event.clientX > 0
+          ? event.clientX
+          : (target?.right ?? window.innerWidth / 2);
+      const pointerY =
+        event instanceof MouseEvent && event.clientY > 0
+          ? event.clientY
+          : (target?.bottom ?? window.innerHeight / 2);
+      const x = Math.max(
+        8,
+        Math.min(pointerX, window.innerWidth - 308),
+      );
+      const y = Math.max(
+        8,
+        Math.min(pointerY, window.innerHeight - 208),
+      );
       
       contextMenu.value = {
         x,

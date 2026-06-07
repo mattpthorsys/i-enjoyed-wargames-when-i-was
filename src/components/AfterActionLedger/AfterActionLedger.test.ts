@@ -14,6 +14,7 @@ describe("AfterActionLedger", () => {
   it("shows the selected actor's historical statistics", async () => {
     const state = createInitialState("exercise", 13, {
       profile: "both",
+      objective: "balanced",
       blueController: "ai",
       redController: "human",
       blueDoctrine: "protection",

@@ -5,7 +5,10 @@ import {
   INITIAL_POPULATION,
   offenseActions,
   programs,
+  regionLinks,
   regions,
+  scenarioObjectives,
+  weatherImpactModifiers,
 } from "./data";
 import type {
   ActiveEvent,
@@ -18,6 +21,7 @@ import type {
   GameState,
   OffenderMove,
   OffenseActionId,
+  ObjectiveStatus,
   OrderResult,
   RedDoctrine,
   Region,
@@ -72,6 +76,22 @@ export function createInitialState(
     redScore: 0,
     opponentStatus: "Opponent model initializing.",
     lastActionId: null,
+    blueActionCounts: {
+      sample: 0,
+      medical: 0,
+      shelter: 0,
+      decon: 0,
+      broadcast: 0,
+      hold: 0,
+    },
+    redActionCounts: {
+      recon: 0,
+      feint: 0,
+      pressure: 0,
+      surge: 0,
+      noise: 0,
+    },
+    contingency: null,
     tutorialStep: 0,
     autoplay: true,
     aiDelay: 1_500,
@@ -235,6 +255,7 @@ export function applyDefenseOrder(
 
   state.assets[action.asset] -= action.amount;
   state.lastActionId = action.id;
+  state.blueActionCounts[action.id] += 1;
   const event = state.activeEvents.find(
     (candidate) => candidate.regionId === region.id,
   );
@@ -372,6 +393,7 @@ export function applyOffenseOrder(
 
   state.offenseAssets[action.asset] -= action.amount;
   state.lastActionId = action.id;
+  state.redActionCounts[action.id] += 1;
   const existingEvent = state.activeEvents.find(
     (event) => event.regionId === regionId,
   );
@@ -454,23 +476,44 @@ export function applyOffenseOrder(
 
 export function resolveCycle(state: GameState): CycleResult {
   let cycleCasualties = 0;
+  let preventedCasualties = 0;
+  let geographicPressure = 0;
   const orderBefore = state.order;
 
   for (const event of state.activeEvents) {
     event.age += 1;
     const region = getRegion(event.regionId);
     if (event.severity > 0) {
-      let impact =
+      const linkedEvents = (regionLinks[region.id] ?? []).filter(
+        (regionId) =>
+          state.activeEvents.some(
+            (candidate) =>
+              candidate.regionId === regionId &&
+              candidate.severity > 0,
+          ),
+      ).length;
+      const geographyMultiplier =
+        weatherImpactModifiers[region.weather] * (1 + linkedEvents * 0.08);
+      const randomMultiplier = 0.82 + random(state) * 0.36;
+      const unmitigatedImpact =
         event.severity *
         region.populationMillions *
         1_350 *
-        (1 + event.age * 0.32);
+        (1 + event.age * 0.32) *
+        geographyMultiplier *
+        randomMultiplier;
+      let impact = unmitigatedImpact;
       if (event.sheltered) impact *= 0.42;
       if (event.medical) impact *= 0.58;
       if (event.decon && event.type !== "disease") impact *= 0.66;
       if (event.broadcast && event.confidence >= 55) impact *= 0.78;
-      impact *= 0.82 + random(state) * 0.36;
       cycleCasualties += impact;
+      preventedCasualties += Math.max(0, unmitigatedImpact - impact);
+      geographicPressure += Math.max(
+        0,
+        unmitigatedImpact -
+          unmitigatedImpact / geographyMultiplier,
+      );
       state.medicalLoad += event.severity * 3.2;
     } else if (event.age > 1 && !event.sampled) {
       state.order -= 1.5;
@@ -493,6 +536,27 @@ export function resolveCycle(state: GameState): CycleResult {
   state.redScore +=
     Math.round(cycleCasualties / 2_500) +
     Math.max(0, Math.round(orderBefore - state.order));
+
+  if (state.mode === "exercise") {
+    if (
+      state.config.objective === "preserveOrder" &&
+      state.order >= 60
+    ) {
+      state.defenseScore += 2;
+    }
+    if (
+      state.config.objective === "verification" &&
+      state.falseAlarms === 0
+    ) {
+      state.defenseScore += 2;
+    }
+    if (
+      state.config.objective === "lowAttribution" &&
+      state.attribution <= 55
+    ) {
+      state.redScore += 2;
+    }
+  }
 
   const closedEvents = state.activeEvents.filter(
     (event) => (event.sampled && event.age >= 2) || event.age >= 4,
@@ -524,6 +588,8 @@ export function resolveCycle(state: GameState): CycleResult {
       state.order <= 0 ||
       state.population <= 0,
     cycleCasualties: roundedCasualties,
+    preventedCasualties: Math.round(preventedCasualties),
+    geographicPressure: Math.round(geographicPressure),
     closedEvents,
   };
 }
@@ -560,6 +626,10 @@ export function replenishAssets(state: GameState): boolean {
  */
 export function chooseDefenderMove(state: GameState): DefenderMove | null {
   const candidates: DefenderMove[] = [];
+  const deceptionPattern =
+    state.redActionCounts.feint + state.redActionCounts.noise;
+  const pressurePattern =
+    state.redActionCounts.pressure + state.redActionCounts.surge;
 
   for (const event of state.activeEvents) {
     const region = getRegion(event.regionId);
@@ -575,7 +645,8 @@ export function chooseDefenderMove(state: GameState): DefenderMove | null {
           55 +
           event.age * 12 +
           region.populationMillions * 3 -
-          event.confidence * 0.25,
+          event.confidence * 0.25 +
+          deceptionPattern * 4,
       });
     }
 
@@ -588,14 +659,19 @@ export function chooseDefenderMove(state: GameState): DefenderMove | null {
             48 +
             region.populationMillions * 7 +
             event.age * 5 +
-            (state.config.blueDoctrine === "protection" ? 16 : 0),
+            (state.config.blueDoctrine === "protection" ? 16 : 0) +
+            pressurePattern * 2,
         });
       }
       if (!event.medical && state.assets.medical >= 1) {
         candidates.push({
           regionId: region.id,
           actionId: "medical",
-          score: 52 + event.age * 8 + event.severity * 5,
+          score:
+            52 +
+            event.age * 8 +
+            event.severity * 5 +
+            pressurePattern * 3,
         });
       }
       if (
@@ -637,12 +713,23 @@ export function chooseDefenderMove(state: GameState): DefenderMove | null {
   }
 
   candidates.sort((left, right) => right.score - left.score);
+  if (deceptionPattern > pressurePattern && deceptionPattern >= 2) {
+    state.opponentStatus =
+      "WOPR-BLUE detects repeated deception and is weighting verification.";
+  } else if (pressurePattern >= 2) {
+    state.opponentStatus =
+      "WOPR-BLUE detects sustained pressure and is weighting protection.";
+  }
   return candidates[0] ?? null;
 }
 
 export function chooseOffenderMove(state: GameState): OffenderMove | null {
   const candidates: OffenderMove[] = [];
   const doctrine: RedDoctrine = state.config.redDoctrine;
+  const protectivePattern =
+    state.blueActionCounts.shelter +
+    state.blueActionCounts.broadcast;
+  const verificationPattern = state.blueActionCounts.sample;
 
   for (const region of regions) {
     const event = state.activeEvents.find(
@@ -669,7 +756,8 @@ export function chooseOffenderMove(state: GameState): OffenderMove | null {
           score:
             28 +
             strategicValue +
-            (doctrine === "deception" ? 18 : 0) -
+            (doctrine === "deception" ? 18 : 0) +
+            protectivePattern * 3 -
             state.attribution * 0.08,
         });
       }
@@ -683,7 +771,8 @@ export function chooseOffenderMove(state: GameState): OffenderMove | null {
           35 +
           strategicValue +
           (event ? 8 : 0) +
-          (doctrine === "pressure" ? 16 : 0),
+          (doctrine === "pressure" ? 16 : 0) +
+          verificationPattern * 2,
       });
     }
 
@@ -714,13 +803,58 @@ export function chooseOffenderMove(state: GameState): OffenderMove | null {
         score:
           22 +
           state.activeEvents.length * 7 +
-          (doctrine === "deception" ? 14 : 0),
+          (doctrine === "deception" ? 14 : 0) +
+          verificationPattern * 3,
       });
     }
   }
 
   candidates.sort((left, right) => right.score - left.score);
+  if (protectivePattern >= 2) {
+    state.opponentStatus =
+      "WOPR-RED detects repeated protective warnings and is weighting feints.";
+  } else if (verificationPattern >= 2) {
+    state.opponentStatus =
+      "WOPR-RED detects verification discipline and is weighting pressure and noise.";
+  }
   return candidates[0] ?? null;
+}
+
+export function getObjectiveStatus(state: GameState): ObjectiveStatus {
+  const definition =
+    scenarioObjectives.find(
+      (objective) => objective.id === state.config.objective,
+    ) ?? scenarioObjectives[0];
+  const name = definition?.name ?? "DOCTRINE CONTEST";
+
+  switch (state.config.objective) {
+    case "preserveOrder":
+      return {
+        name,
+        progress: `PUBLIC ORDER ${Math.round(state.order)}% / TARGET 60%`,
+        favorable: state.order >= 60,
+      };
+    case "verification":
+      return {
+        name,
+        progress: `${state.resolved} CLOSED // ${state.falseAlarms} FALSE-ALARM COSTS`,
+        favorable: state.resolved >= 2 && state.falseAlarms <= 1,
+      };
+    case "lowAttribution":
+      return {
+        name,
+        progress: `ATTRIBUTION ${Math.round(state.attribution)}% / LIMIT 55%`,
+        favorable:
+          state.attribution <= 55 &&
+          state.redScore > state.defenseScore,
+      };
+    default:
+      return {
+        name,
+        progress: `DEFENSE ${Math.round(state.defenseScore)} // RED ${Math.round(state.redScore)}`,
+        favorable: state.defenseScore >= state.redScore,
+      };
+  }
 }
 
 export function assessGame(state: GameState): EndAssessment {
@@ -756,11 +890,17 @@ export function assessGame(state: GameState): EndAssessment {
   }
 
   if (state.mode === "exercise") {
-    const defenseWon = state.defenseScore >= state.redScore;
+    const objective = getObjectiveStatus(state);
+    const defenseWon =
+      state.config.objective === "lowAttribution"
+        ? !objective.favorable
+        : state.config.objective === "balanced"
+          ? state.defenseScore >= state.redScore
+          : objective.favorable;
     title = defenseWon
       ? "DEFENSIVE DOCTRINE PREVAILS"
       : "RED CELL DOCTRINE PREVAILS";
-    analysis += ` Final doctrine score: Defense ${Math.round(state.defenseScore)}, Red Cell ${Math.round(state.redScore)}. ${
+    analysis += ` Mission objective: ${objective.name}. ${objective.progress}. Final doctrine score: Defense ${Math.round(state.defenseScore)}, Red Cell ${Math.round(state.redScore)}. ${
       defenseWon
         ? "Verification and proportionate protective action denied the adversarial model its intended systemic effects."
         : "Casualties, disorder, and misallocated responses gave the adversarial model the advantage."
@@ -777,6 +917,7 @@ function configForMode(
   if (mode === "defenseTutorial") {
     return {
       profile: "defense",
+      objective: "verification",
       blueController: "human",
       redController: "ai",
       blueDoctrine: "evidence",
@@ -786,6 +927,7 @@ function configForMode(
   if (mode === "offenseTutorial") {
     return {
       profile: "offense",
+      objective: "lowAttribution",
       blueController: "ai",
       redController: "human",
       blueDoctrine: "evidence",

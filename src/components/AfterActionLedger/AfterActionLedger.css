@@ -2,6 +2,27 @@
   grid-template-columns: 34px 1fr;
 }
 
+.history-row {
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  gap: 4px;
+}
+
+.history-help-trigger {
+  margin-bottom: 5px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  background: transparent;
+  cursor: help;
+  font: 12px "Courier New", monospace;
+}
+
+.history-help-trigger:hover,
+.history-help-trigger:focus {
+  border-color: var(--green);
+  color: var(--bright);
+}
+
 .history-icon {
   display: grid;
   grid-row: 1 / 5;

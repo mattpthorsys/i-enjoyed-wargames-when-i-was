@@ -16,3 +16,59 @@
   justify-content: center;
   gap: 7px;
 }
+
+.setup-section-title {
+  margin: 18px 0 8px;
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
+.objective-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.objective-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  color: var(--green);
+  background: rgba(2, 12, 7, 0.82);
+  cursor: pointer;
+  text-align: left;
+}
+
+.objective-choice.selected {
+  border-color: var(--green);
+  background: rgba(100, 255, 147, 0.1);
+}
+
+.objective-choice strong,
+.objective-choice small {
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .objective-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.objective-choice strong {
+  color: var(--bright);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.objective-choice small {
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 8px;
+  line-height: 1.35;
+}

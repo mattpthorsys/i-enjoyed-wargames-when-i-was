@@ -811,36 +811,6 @@ h2 {
   }
 }
 
-.dialog-backdrop {
-  position: fixed;
-  z-index: 20;
-  display: grid;
-  inset: 0;
-  place-items: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.8);
-}
-
-.help-dialog {
-  max-width: 600px;
-  border: 1px solid var(--green);
-  padding: 24px;
-  color: var(--green);
-  background: #020a05;
-  box-shadow: 0 0 80px #000;
-  font: 12px/1.55 "Courier New", monospace;
-}
-
-.help-dialog dt {
-  margin-top: 8px;
-  color: var(--bright);
-}
-
-.help-dialog dd {
-  margin-left: 0;
-  color: var(--dim);
-}
-
 .warning {
   border-top: 1px solid rgba(240, 198, 78, 0.3);
   padding-top: 12px;
@@ -1182,7 +1152,7 @@ h2 {
 .context-menu-popup {
   position: fixed;
   z-index: 10000;
-  width: 290px;
+  width: min(290px, calc(100vw - 40px));
   border: 1px solid var(--green);
   background: #020704;
   padding: 12px;
@@ -1215,151 +1185,18 @@ h2 {
 }
 
 .context-menu-dismiss {
-  font-size: 9px;
+  border: 0;
+  padding: 0;
   color: var(--dim);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 9px;
   text-align: right;
   letter-spacing: 0.1em;
 }
 
-/* Strategic Reference Manual (Help Tabs) */
-.help-dialog {
-  max-width: 750px;
-  width: 90vw;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--green);
-  padding: 24px;
-  color: var(--green);
-  background: #020a05;
-  box-shadow: 0 0 80px #000, 0 0 20px rgba(100, 255, 147, 0.15);
-  font: 12px/1.55 "Courier New", monospace;
-}
-
-.help-tabs {
-  display: flex;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
-  margin-bottom: 16px;
-}
-
-.tab-btn {
-  border: 1px solid var(--line);
-  background: rgba(2, 12, 7, 0.8);
-  color: var(--dim);
-  padding: 6px 12px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  transition: all 0.2s ease;
-}
-
-.tab-btn:hover {
-  border-color: var(--green);
-  color: var(--green);
-}
-
-.tab-btn.active {
-  border-color: var(--green);
-  background: rgba(100, 255, 147, 0.12);
+.context-menu-dismiss:hover,
+.context-menu-dismiss:focus {
   color: var(--bright);
-  box-shadow: inset 0 0 10px rgba(100, 255, 147, 0.1);
-  text-shadow: 0 0 5px var(--green);
-}
-
-.tab-content {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 250px;
-  max-height: 48vh;
-  margin-bottom: 16px;
-  padding-right: 8px;
-}
-
-.help-section h3 {
-  margin-top: 0;
-  color: var(--bright);
-  font-size: 14px;
-  letter-spacing: 0.1em;
-  border-bottom: 1px dotted var(--line);
-  padding-bottom: 6px;
-  margin-bottom: 12px;
-}
-
-.help-section h4 {
-  color: var(--bright);
-  font-size: 11px;
-  margin: 12px 0 6px;
-}
-
-.scrollable {
-  scrollbar-width: thin;
-}
-
-.moves-list dt, .glossary-list dt {
-  font-weight: bold;
-  color: var(--bright);
-  margin-top: 12px;
-}
-
-.moves-list dd, .glossary-list dd {
-  margin-left: 0;
-  color: var(--green);
-  margin-bottom: 8px;
-  padding-left: 12px;
-  border-left: 2px solid var(--faint);
-}
-
-.doctrine-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 12px;
-}
-
-.doctrine-grid div {
-  border: 1px solid var(--line);
-  padding: 10px;
-  background: rgba(1, 6, 3, 0.5);
-}
-
-.doctrine-grid h4 {
-  margin-top: 0;
-  border-bottom: 1px solid var(--faint);
-  padding-bottom: 4px;
-}
-
-.help-footer {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.help-footer .warning {
-  border-top: none;
-  padding-top: 0;
-  margin: 0;
-  font-size: 9px;
-  letter-spacing: 0.05em;
-}
-
-.help-footer button {
-  white-space: nowrap;
-}
-
-/* Header Help Button styles */
-.topbar-actions {
-  display: flex;
-  align-items: center;
-}
-
-.help-trigger {
-  padding: 6px 12px;
-  font-size: 11px;
-  font-family: inherit;
 }

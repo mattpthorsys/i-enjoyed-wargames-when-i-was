@@ -1,3 +1,14 @@
 .topbar {
   isolation: isolate;
 }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+}
+
+.help-trigger {
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 11px;
+}

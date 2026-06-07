@@ -1,6 +1,7 @@
 import { computed, defineComponent, type PropType } from "vue";
 
 import { INITIAL_POPULATION } from "@/game/data";
+import { getObjectiveStatus } from "@/game/engine";
 import type { GameState, ProgramDefinition } from "@/game/types";
 
 export default defineComponent({
@@ -26,7 +27,8 @@ export default defineComponent({
       { label: "DECON UNITS", value: props.state.assets.decon },
       { label: "PUBLIC TRUST", value: props.state.assets.trust },
     ]);
+    const objective = computed(() => getObjectiveStatus(props.state));
 
-    return { survival, assetRows };
+    return { survival, assetRows, objective };
   },
 });

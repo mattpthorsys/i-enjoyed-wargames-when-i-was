@@ -18,6 +18,25 @@
     </button>
   </div>
 
+  <h3 class="setup-section-title">MISSION OBJECTIVE</h3>
+  <div class="objective-grid">
+    <button
+      v-for="objective in scenarioObjectives"
+      :key="objective.id"
+      class="objective-choice"
+      :class="{ selected: config.objective === objective.id }"
+      type="button"
+      :data-objective="objective.id"
+      @click="setObjective(objective.id)"
+    >
+      <IconGlyph :name="objective.icon" :size="22" />
+      <span>
+        <strong>{{ objective.name }}</strong>
+        <small>{{ objective.description }}</small>
+      </span>
+    </button>
+  </div>
+
   <div class="seat-grid">
     <section class="seat-card blue-seat">
       <span class="mode-code">BLUE COMMAND // DEFENSE</span>

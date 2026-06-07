@@ -27,5 +27,21 @@
       MODEL NOTE: Early protective action reduces loss. Poorly targeted action
       consumes the capacity required for later events.
     </p>
+    <section v-if="report" class="cycle-report" aria-live="polite">
+      <h3>CYCLE {{ String(report.cycle).padStart(2, "0") }} CONSEQUENCE REPORT</h3>
+      <div class="report-grid">
+        <span>CASUALTIES</span><strong>{{ report.casualties.toLocaleString("en-US") }}</strong>
+        <span>PREVENTED</span><strong>{{ report.preventedCasualties.toLocaleString("en-US") }}</strong>
+        <span>TRUST SPENT</span><strong>{{ report.trustSpent }}</strong>
+        <span>INTEL CHANGE</span><strong>{{ report.intelChange >= 0 ? "+" : "" }}{{ report.intelChange }}</strong>
+        <span>SCORE D / R</span><strong>+{{ report.defenseScoreChange }} / +{{ report.redScoreChange }}</strong>
+        <span>EVENTS CLOSED</span><strong>{{ report.closedEvents }}</strong>
+      </div>
+      <p v-if="report.geographicPressure > 0" class="geography-note">
+        WEATHER / LINKED-SECTOR PRESSURE:
+        {{ report.geographicPressure.toLocaleString("en-US") }}
+      </p>
+      <p>{{ report.summary }}</p>
+    </section>
   </div>
 </section>

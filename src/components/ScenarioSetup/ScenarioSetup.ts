@@ -1,12 +1,14 @@
 import { defineComponent, type PropType } from "vue";
 
 import IconGlyph from "@/components/IconGlyph/IconGlyph.vue";
+import { scenarioObjectives } from "@/game/data";
 import type {
   BlueDoctrine,
   ControllerType,
   IconName,
   RedDoctrine,
   ScenarioConfig,
+  ScenarioObjective,
   ScenarioProfile,
 } from "@/game/types";
 
@@ -58,6 +60,10 @@ export default defineComponent({
       if (profile === "offense") props.config.blueController = "ai";
     }
 
+    function setObjective(objective: ScenarioObjective): void {
+      props.config.objective = objective;
+    }
+
     function setController(
       side: "blue" | "red",
       value: ControllerType,
@@ -76,7 +82,9 @@ export default defineComponent({
 
     return {
       profiles,
+      scenarioObjectives,
       setProfile,
+      setObjective,
       setController,
       setBlueDoctrine,
       setRedDoctrine,

@@ -6,6 +6,7 @@ import type {
   ProgramDefinition,
   Region,
   ScenarioConfig,
+  ScenarioObjectiveDefinition,
   TutorialStep,
 } from "./types";
 
@@ -40,10 +41,56 @@ export const programs: Record<GameMode, ProgramDefinition> = {
 
 export const defaultScenarioConfig: ScenarioConfig = {
   profile: "both",
+  objective: "balanced",
   blueController: "human",
   redController: "ai",
   blueDoctrine: "evidence",
   redDoctrine: "deception",
+};
+
+export const scenarioObjectives: ScenarioObjectiveDefinition[] = [
+  {
+    id: "balanced",
+    name: "DOCTRINE CONTEST",
+    description: "Win the final Defense versus Red Cell score comparison.",
+    icon: "combined",
+  },
+  {
+    id: "preserveOrder",
+    name: "CIVIL CONTINUITY",
+    description: "Blue must finish with public order at or above 60%.",
+    icon: "protection",
+  },
+  {
+    id: "verification",
+    name: "SIGNAL DISCIPLINE",
+    description: "Blue must close incidents while limiting false-alarm costs.",
+    icon: "evidence",
+  },
+  {
+    id: "lowAttribution",
+    name: "COVERT PRESSURE",
+    description: "Red must lead the score while keeping attribution at or below 55%.",
+    icon: "deception",
+  },
+];
+
+export const regionLinks: Record<string, readonly string[]> = {
+  north: ["west", "central", "coast"],
+  coast: ["north", "central", "delta"],
+  central: ["north", "coast", "west", "delta", "south"],
+  west: ["north", "central", "south"],
+  delta: ["coast", "central", "south"],
+  south: ["west", "central", "delta"],
+};
+
+export const weatherImpactModifiers: Record<Region["weather"], number> = {
+  STABLE: 0.94,
+  ONSHORE: 1.08,
+  VARIABLE: 1.04,
+  DRY: 1.06,
+  STAGNANT: 1.12,
+  OFFSHORE: 0.9,
 };
 
 export const regions: Region[] = [

@@ -9,6 +9,7 @@ import ScenarioSetup from "./ScenarioSetup.vue";
 function createConfig(): ScenarioConfig {
   return reactive({
     profile: "both",
+    objective: "balanced",
     blueController: "human",
     redController: "human",
     blueDoctrine: "evidence",
@@ -22,6 +23,11 @@ describe("ScenarioSetup", () => {
     const wrapper = mount(ScenarioSetup, { props: { config } });
 
     expect(wrapper.findAll(".setup-choice .icon-glyph")).toHaveLength(3);
+    expect(wrapper.findAll(".objective-choice")).toHaveLength(4);
+    await wrapper
+      .find('[data-objective="preserveOrder"]')
+      .trigger("click");
+    expect(config.objective).toBe("preserveOrder");
     await wrapper.find('[data-profile="defense"]').trigger("click");
     expect(config.redController).toBe("ai");
     expect(

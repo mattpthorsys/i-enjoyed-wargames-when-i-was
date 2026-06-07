@@ -1,6 +1,7 @@
 import { computed, defineComponent, ref, type PropType } from "vue";
 
 import IconGlyph from "@/components/IconGlyph/IconGlyph.vue";
+import { defenseActions, regions } from "@/game/data";
 import type {
   ActionId,
   ActiveEvent,
@@ -55,6 +56,8 @@ export default defineComponent({
     commit: () => true,
     toggleAutoplay: () => true,
     cycleSpeed: () => true,
+    queueContingency: () => true,
+    cancelContingency: () => true,
   },
   setup(props, { emit }) {
     const canCommit = computed(
@@ -63,6 +66,26 @@ export default defineComponent({
         !props.state.locked &&
         props.humanTurn,
     );
+    const canQueueContingency = computed(
+      () =>
+        props.state.mode === "exercise" &&
+        props.state.activeSide === "blue" &&
+        props.humanTurn &&
+        Boolean(props.state.selectedRegionId) &&
+        Boolean(props.state.selectedActionId) &&
+        props.state.selectedActionId !== "hold",
+    );
+    const contingencyLabel = computed(() => {
+      const contingency = props.state.contingency;
+      if (!contingency) return "";
+      const action = defenseActions.find(
+        (candidate) => candidate.id === contingency.actionId,
+      );
+      const region = regions.find(
+        (candidate) => candidate.id === contingency.regionId,
+      );
+      return `${action?.name ?? contingency.actionId} // ${region?.code ?? contingency.regionId} // CONF >= ${contingency.minimumConfidence}%`;
+    });
 
     const contextMenu = ref<{
       x: number;
@@ -89,13 +112,29 @@ export default defineComponent({
       );
     }
 
-    function showActionHelp(event: MouseEvent, action: ActionDefinition): void {
+    function contextPosition(event: Event): { x: number; y: number } {
+      const target =
+        event.currentTarget instanceof HTMLElement
+          ? event.currentTarget.getBoundingClientRect()
+          : null;
+      const pointerX =
+        event instanceof MouseEvent && event.clientX > 0
+          ? event.clientX
+          : (target?.right ?? window.innerWidth / 2);
+      const pointerY =
+        event instanceof MouseEvent && event.clientY > 0
+          ? event.clientY
+          : (target?.bottom ?? window.innerHeight / 2);
+      return {
+        x: Math.max(8, Math.min(pointerX, window.innerWidth - 308)),
+        y: Math.max(8, Math.min(pointerY, window.innerHeight - 208)),
+      };
+    }
+
+    function showActionHelp(event: Event, action: ActionDefinition): void {
       const title = `${action.name} [${action.key}]`;
-      const content = action.description || "Advances the cycle without consuming a defensive asset.";
-      
-      const x = Math.min(event.clientX, window.innerWidth - 300);
-      const y = Math.min(event.clientY, window.innerHeight - 200);
-      
+      const content = action.description;
+      const { x, y } = contextPosition(event);
       contextMenu.value = {
         x,
         y,
@@ -105,14 +144,14 @@ export default defineComponent({
       };
     }
 
-    function showCommitHelp(event: MouseEvent): void {
+    function showCommitHelp(event: Event): void {
       const sideText = props.state.activeSide.toUpperCase();
       const title = `COMMIT ${sideText} ORDER`;
-      const content = `Finalizes and executes the selected order, advancing the simulation by one cycle.`;
-      
-      const x = Math.min(event.clientX, window.innerWidth - 300);
-      const y = Math.min(event.clientY, window.innerHeight - 200);
-      
+      const content =
+        props.state.activeSide === "red"
+          ? "Executes the selected Red order, then passes command to Blue for its response."
+          : "Executes the selected Blue order. The cycle then resolves and consequence totals are calculated.";
+      const { x, y } = contextPosition(event);
       contextMenu.value = {
         x,
         y,
@@ -122,15 +161,12 @@ export default defineComponent({
       };
     }
 
-    function showAutoplayHelp(event: MouseEvent): void {
+    function showAutoplayHelp(event: Event): void {
       const title = "AUTOPLAY CONTROLLER";
       const content = props.state.autoplay
-        ? "Pause the simulation. When paused, you can manually inspect coordinates and step through cycles."
+        ? "Pause autonomous execution so the current map, traffic, and status can be inspected."
         : "Resume autonomous execution. WOPR-BLUE and WOPR-RED will automatically execute their doctrines in turn.";
-      
-      const x = Math.min(event.clientX, window.innerWidth - 300);
-      const y = Math.min(event.clientY, window.innerHeight - 200);
-      
+      const { x, y } = contextPosition(event);
       contextMenu.value = {
         x,
         y,
@@ -140,13 +176,11 @@ export default defineComponent({
       };
     }
 
-    function showSpeedHelp(event: MouseEvent): void {
+    function showSpeedHelp(event: Event): void {
       const title = "SIMULATION PACING SPEED";
       const content = "Cycles the AI action delay (1X = 1.5s, 2X = 0.8s, 4X = 0.42s). Currently configured speed: " + props.aiSpeedLabel + ".";
       
-      const x = Math.min(event.clientX, window.innerWidth - 300);
-      const y = Math.min(event.clientY, window.innerHeight - 200);
-      
+      const { x, y } = contextPosition(event);
       contextMenu.value = {
         x,
         y,
@@ -162,6 +196,8 @@ export default defineComponent({
 
     return {
       canCommit,
+      canQueueContingency,
+      contingencyLabel,
       contextMenu,
       actionDisabled,
       showActionHelp,
@@ -173,6 +209,8 @@ export default defineComponent({
       commit: () => emit("commit"),
       toggleAutoplay: () => emit("toggleAutoplay"),
       cycleSpeed: () => emit("cycleSpeed"),
+      queueContingency: () => emit("queueContingency"),
+      cancelContingency: () => emit("cancelContingency"),
     };
   },
 });

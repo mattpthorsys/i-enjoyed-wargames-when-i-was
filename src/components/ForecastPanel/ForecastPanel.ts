@@ -1,7 +1,7 @@
 import { computed, defineComponent, type PropType } from "vue";
 
 import { clamp } from "@/game/engine";
-import type { GameState } from "@/game/types";
+import type { CycleReport, GameState } from "@/game/types";
 
 export default defineComponent({
   name: "ForecastPanel",
@@ -9,6 +9,10 @@ export default defineComponent({
     state: {
       type: Object as PropType<GameState>,
       required: true,
+    },
+    report: {
+      type: Object as PropType<CycleReport | null>,
+      default: null,
     },
   },
   setup(props) {

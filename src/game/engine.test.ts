@@ -9,6 +9,7 @@ import {
   createEvent,
   createInitialState,
   getEventTemplate,
+  getObjectiveStatus,
   resolveCycle,
 } from "./engine";
 
@@ -54,6 +55,18 @@ describe("two-seat game engine", () => {
     );
   });
 
+  it("reports modeled prevention and linked-sector geography pressure", () => {
+    const state = createInitialState("exercise", 47);
+    createEvent(state, "central", getEventTemplate(3), 70);
+    createEvent(state, "coast", getEventTemplate(1), 65);
+    applyDefenseOrder(state, "central", "shelter");
+
+    const result = resolveCycle(state);
+
+    expect(result.preventedCasualties).toBeGreaterThan(0);
+    expect(result.geographicPressure).toBeGreaterThan(0);
+  });
+
   it("keeps Red Cell orders abstract while changing strategic state", () => {
     const state = createInitialState("offenseTutorial", 19);
 
@@ -79,6 +92,7 @@ describe("two-seat game engine", () => {
   it("uses the selected doctrines in both autonomous seats", () => {
     const state = createInitialState("exercise", 71, {
       profile: "both",
+      objective: "balanced",
       blueController: "ai",
       redController: "ai",
       blueDoctrine: "evidence",
@@ -93,6 +107,40 @@ describe("two-seat game engine", () => {
       regionId: "coast",
       actionId: "sample",
     });
+  });
+
+  it("adapts autonomous doctrine weights to repeated player behavior", () => {
+    const redState = createInitialState("exercise", 73);
+    applyDefenseOrder(redState, "north", "shelter");
+    applyDefenseOrder(redState, "west", "shelter");
+    chooseOffenderMove(redState);
+    expect(redState.opponentStatus).toContain(
+      "repeated protective warnings",
+    );
+
+    const blueState = createInitialState("exercise", 79);
+    applyOffenseOrder(blueState, "north", "feint");
+    applyOffenseOrder(blueState, "coast", "feint");
+    chooseDefenderMove(blueState);
+    expect(blueState.opponentStatus).toContain("repeated deception");
+  });
+
+  it("tracks explicit mission objective progress", () => {
+    const state = createInitialState("exercise", 83, {
+      profile: "both",
+      objective: "preserveOrder",
+      blueController: "human",
+      redController: "ai",
+      blueDoctrine: "evidence",
+      redDoctrine: "deception",
+    });
+
+    expect(getObjectiveStatus(state)).toMatchObject({
+      name: "CIVIL CONTINUITY",
+      favorable: true,
+    });
+    state.order = 40;
+    expect(getObjectiveStatus(state).favorable).toBe(false);
   });
 
   it("returns dedicated assessments for both tutorials", () => {

@@ -1,3 +1,31 @@
 .forecast-panel {
   isolation: isolate;
+  overflow-y: auto;
+}
+
+.cycle-report {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.cycle-report h3 {
+  color: var(--bright);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+}
+
+.report-grid strong {
+  text-align: right;
+}
+
+.geography-note {
+  color: var(--amber);
 }

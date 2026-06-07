@@ -119,4 +119,55 @@ describe("application programs", () => {
     expect(controls[1]?.text()).toContain("2X");
     wrapper.unmount();
   });
+
+  it("arms and executes a Blue contingency on a later phase", async () => {
+    const wrapper = mount(App, { attachTo: document.body });
+    await leaveBoot(wrapper);
+    await wrapper.find('[data-mode="exercise"]').trigger("click");
+    await wrapper.find('[data-profile="both"]').trigger("click");
+    await wrapper
+      .find('[data-seat="red"][data-controller="human"]')
+      .trigger("click");
+    await wrapper.find("[data-start-exercise]").trigger("click");
+
+    await wrapper.find('[data-region="coast"]').trigger("click");
+    await wrapper.find('[data-action="pressure"]').trigger("click");
+    await wrapper.find(".commit-button").trigger("click");
+
+    await wrapper.find('[data-region="coast"]').trigger("click");
+    await wrapper.find('[data-action="sample"]').trigger("click");
+    await wrapper.find("[data-queue-contingency]").trigger("click");
+    expect(wrapper.find(".contingency-controls").text()).toContain(
+      "CONTINGENCY ARMED",
+    );
+
+    await wrapper.find('[data-action="medical"]').trigger("click");
+    await wrapper.find(".commit-button").trigger("click");
+    await vi.advanceTimersByTimeAsync(700);
+
+    await wrapper.find('[data-region="north"]').trigger("click");
+    await wrapper.find('[data-action="recon"]').trigger("click");
+    await wrapper.find(".commit-button").trigger("click");
+    await vi.advanceTimersByTimeAsync(1_200);
+
+    expect(wrapper.find(".event-log").text()).toContain(
+      "Confidence condition met",
+    );
+    expect(wrapper.find(".cycle-report").exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("opens accurate contextual help from a visible control", async () => {
+    const wrapper = mount(App, { attachTo: document.body });
+    await leaveBoot(wrapper);
+    await wrapper.find('[data-mode="defenseTutorial"]').trigger("click");
+
+    const helpButtons = wrapper.findAll(".context-help-trigger");
+    expect(helpButtons.length).toBeGreaterThan(0);
+    await helpButtons[0]?.trigger("click");
+    expect(wrapper.find(".context-menu-popup").text()).toContain(
+      "FIELD SAMPLE",
+    );
+    wrapper.unmount();
+  });
 });

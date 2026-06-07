@@ -72,31 +72,40 @@ export default defineComponent({
     const isDragging = ref(false);
     const startX = ref(0);
     const startY = ref(0);
+    const isZoomed = computed(() => zoomLevel.value > 1.001);
 
     function clampTranslations(): void {
-      const maxW = Math.max(200, (900 * Math.max(1.0, zoomLevel.value) - 300) / 2);
-      const maxH = Math.max(150, (560 * Math.max(1.0, zoomLevel.value) - 200) / 2);
+      if (!isZoomed.value) {
+        translateX.value = 0;
+        translateY.value = 0;
+        return;
+      }
+      const maxW = (zoomLevel.value - 1) * 450;
+      const maxH = (zoomLevel.value - 1) * 280;
       translateX.value = Math.max(-maxW, Math.min(maxW, translateX.value));
       translateY.value = Math.max(-maxH, Math.min(maxH, translateY.value));
     }
 
     function handleWheel(event: WheelEvent): void {
       const zoomFactor = 0.12;
-      const prevZoom = zoomLevel.value;
-      let newZoom = zoomLevel.value;
-      if (event.deltaY < 0) {
-        newZoom = Math.min(4.0, zoomLevel.value + zoomFactor);
-      } else {
-        newZoom = Math.max(0.5, zoomLevel.value - zoomFactor);
-      }
-
-      if (newZoom !== prevZoom) {
-        zoomLevel.value = newZoom;
-        clampTranslations();
-      }
+      const nextZoom =
+        event.deltaY < 0
+          ? zoomLevel.value + zoomFactor
+          : zoomLevel.value - zoomFactor;
+      const clampedZoom = Math.min(4, Math.max(1, nextZoom));
+      if (clampedZoom === zoomLevel.value) return;
+      event.preventDefault();
+      setZoom(clampedZoom);
     }
 
     function handleMouseDown(event: MouseEvent): void {
+      if (
+        !isZoomed.value ||
+        event.button !== 0 ||
+        (event.target as Element | null)?.closest(".region")
+      ) {
+        return;
+      }
       isDragging.value = true;
       startX.value = event.clientX - translateX.value;
       startY.value = event.clientY - translateY.value;
@@ -110,6 +119,26 @@ export default defineComponent({
     }
 
     function handleMouseUp(): void {
+      isDragging.value = false;
+    }
+
+    function setZoom(value: number): void {
+      zoomLevel.value = Math.min(4, Math.max(1, value));
+      clampTranslations();
+    }
+
+    function zoomIn(): void {
+      setZoom(zoomLevel.value + 0.25);
+    }
+
+    function zoomOut(): void {
+      setZoom(zoomLevel.value - 0.25);
+    }
+
+    function resetView(): void {
+      zoomLevel.value = 1;
+      translateX.value = 0;
+      translateY.value = 0;
       isDragging.value = false;
     }
 
@@ -145,12 +174,16 @@ export default defineComponent({
       routes,
       tutorialWaiting,
       zoomLevel,
+      isZoomed,
       zoomStyle,
       isDragging,
       handleWheel,
       handleMouseDown,
       handleMouseMove,
       handleMouseUp,
+      zoomIn,
+      zoomOut,
+      resetView,
       eventForRegion,
       isCriticalRegion,
       effectStyle,

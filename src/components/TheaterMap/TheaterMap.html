@@ -2,17 +2,23 @@
   <div class="map-header">
     <span>CONTINENTAL OPERATIONS DISPLAY // FICTIONAL GEOGRAPHY</span>
     <span v-if="Math.round(zoomLevel * 100) !== 100" class="zoom-indicator">// ZOOM: {{ Math.round(zoomLevel * 100) }}%</span>
+    <div class="map-view-controls" aria-label="Map view controls">
+      <button type="button" aria-label="Zoom out" :disabled="!isZoomed" @click="zoomOut">-</button>
+      <button type="button" aria-label="Reset map view" :disabled="!isZoomed" @click="resetView">RESET VIEW</button>
+      <button type="button" aria-label="Zoom in" @click="zoomIn">+</button>
+    </div>
     <span>CYCLE {{ String(cycle).padStart(2, "0") }} / {{ maxCycles }}</span>
   </div>
 
   <div
     class="map-view-container"
-    :class="{ 'is-zoomed': Math.round(zoomLevel * 100) !== 100, 'is-dragging': isDragging }"
-    @wheel.prevent="handleWheel"
+    :class="{ 'is-zoomed': isZoomed, 'is-dragging': isDragging }"
+    @wheel="handleWheel"
     @mousedown="handleMouseDown"
     @mousemove="handleMouseMove"
     @mouseup="handleMouseUp"
     @mouseleave="handleMouseUp"
+    @dblclick="resetView"
   >
     <div class="map-zoom-content" :style="zoomStyle">
       <svg

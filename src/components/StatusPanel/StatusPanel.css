@@ -1,3 +1,29 @@
 .status-panel {
   isolation: isolate;
 }
+
+.objective-readout {
+  margin-top: 10px;
+  border: 1px solid var(--amber);
+  padding: 8px;
+  color: var(--amber);
+}
+
+.objective-readout.favorable {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.objective-readout span,
+.objective-readout small {
+  display: block;
+  font-size: 8px;
+}
+
+.objective-readout strong {
+  display: block;
+  margin: 4px 0;
+  color: var(--bright);
+  font-size: 10px;
+  font-weight: 400;
+}

@@ -32,6 +32,7 @@ import { createHistoryEntry } from "@/game/history";
 import type {
   ActionId,
   ActiveEvent,
+  CycleReport,
   DefenseActionId,
   GameMode,
   GameScreen,
@@ -68,14 +69,17 @@ export function useGame() {
   const visualEffects = ref<VisualEffect[]>([]);
   const flashMessage = ref("");
   const flashIcon = ref<IconName>("system");
+  const lastCycleReport = ref<CycleReport | null>(null);
   const helpOpen = ref(false);
   let nextLogId = 1;
   let nextHistoryId = 1;
   let nextVisualEffectId = 1;
   let aiTimer: ReturnType<typeof setTimeout> | null = null;
   let resolutionTimer: ReturnType<typeof setTimeout> | null = null;
+  let contingencyTimer: ReturnType<typeof setTimeout> | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | null = null;
   const visualEffectTimers = new Set<ReturnType<typeof setTimeout>>();
+  let cycleBaseline = captureCycleBaseline(state);
 
   const program = computed(() => programs[state.mode]);
   const selectedRegion = computed(() =>
@@ -148,6 +152,7 @@ export function useGame() {
     logs.value = [];
     turnHistory.value = [];
     visualEffects.value = [];
+    lastCycleReport.value = null;
     nextHistoryId = 1;
     screen.value = "game";
 
@@ -164,6 +169,7 @@ export function useGame() {
         "INSTRUCTOR",
         "Blue Command training loaded. Follow the highlighted response sequence.",
       );
+      cycleBaseline = captureCycleBaseline(state);
       return;
     }
 
@@ -172,13 +178,15 @@ export function useGame() {
         "INSTRUCTOR",
         "Red Cell training loaded. All offensive effects are abstract exercise variables.",
       );
+      cycleBaseline = captureCycleBaseline(state);
       return;
     }
 
     addLog(
       "SYSTEM",
-      `Exercise configured: ${state.config.profile.toUpperCase()} // BLUE ${state.config.blueController.toUpperCase()} // RED ${state.config.redController.toUpperCase()}.`,
+      `Exercise configured: ${state.config.profile.toUpperCase()} // OBJECTIVE ${state.config.objective.toUpperCase()} // BLUE ${state.config.blueController.toUpperCase()} // RED ${state.config.redController.toUpperCase()}.`,
     );
+    cycleBaseline = captureCycleBaseline(state);
     scheduleAiTurn();
   }
 
@@ -240,9 +248,11 @@ export function useGame() {
     const action = offenseActions.find(
       (candidate) => candidate.id === actionId,
     );
+    const scoreBefore = readScores();
     const result = applyOffenseOrder(state, regionId, actionId);
+    const details = withScoreDetail(result.details, scoreBefore);
     addLog("RED COMMAND", result.message, "critical", action?.icon);
-    for (const detail of result.details) {
+    for (const detail of details) {
       addLog("RED ANALYSIS", detail, "", action?.icon);
     }
     if (result.createdEvent) {
@@ -253,7 +263,7 @@ export function useGame() {
       icon: action?.icon ?? "offense",
       action: action?.name ?? actionId,
       result: result.message,
-      details: result.details,
+      details,
       regionId,
     });
     showVisualEffect(
@@ -273,9 +283,11 @@ export function useGame() {
     const action = defenseActions.find(
       (candidate) => candidate.id === actionId,
     );
+    const scoreBefore = readScores();
     const result = applyDefenseOrder(state, regionId, actionId);
+    const details = withScoreDetail(result.details, scoreBefore);
     addLog("BLUE COMMAND", result.message, "warning", action?.icon);
-    for (const detail of result.details) {
+    for (const detail of details) {
       addLog("LAB NET", detail, "", action?.icon);
     }
     recordHistory({
@@ -283,7 +295,7 @@ export function useGame() {
       icon: action?.icon ?? "defense",
       action: action?.name ?? actionId,
       result: result.message,
-      details: result.details,
+      details,
       regionId,
     });
     showVisualEffect(
@@ -304,6 +316,7 @@ export function useGame() {
     state.selectedRegionId = null;
     state.selectedActionId = null;
     state.locked = false;
+    if (side === "blue" && executeReadyContingency()) return;
     scheduleAiTurn();
   }
 
@@ -311,6 +324,12 @@ export function useGame() {
     resolutionTimer = null;
     const resolvedCycle = state.cycle;
     const result = resolveCycle(state);
+    lastCycleReport.value = createCycleReport(
+      resolvedCycle,
+      result,
+      cycleBaseline,
+      state,
+    );
 
     for (const event of result.closedEvents) {
       const region = getRegion(event.regionId);
@@ -330,6 +349,10 @@ export function useGame() {
           : "No casualties recorded in this cycle.",
       details: [
         `${result.closedEvents.length} event(s) closed.`,
+        `${result.preventedCasualties.toLocaleString("en-US")} modeled casualties prevented by protective measures.`,
+        result.geographicPressure > 0
+          ? `${result.geographicPressure.toLocaleString("en-US")} additional modeled exposure came from weather and linked-sector strain.`
+          : "Weather and linked-sector strain added no modeled exposure.",
         `Medical load ${Math.round(state.medicalLoad)}%. Public order ${Math.round(state.order)}%.`,
       ],
       cycle: resolvedCycle,
@@ -352,7 +375,96 @@ export function useGame() {
       "LOGISTICS",
       "Red initiative regenerated for the next exercise cycle.",
     );
+    cycleBaseline = captureCycleBaseline(state);
     scheduleAiTurn();
+  }
+
+  function queueContingency(): void {
+    if (
+      state.mode !== "exercise" ||
+      state.activeSide !== "blue" ||
+      !isHumanTurn.value ||
+      !state.selectedRegionId ||
+      !state.selectedActionId ||
+      state.selectedActionId === "hold"
+    ) {
+      return;
+    }
+    const actionId = state.selectedActionId as DefenseActionId;
+    const action = defenseActions.find(
+      (candidate) => candidate.id === actionId,
+    );
+    if (!action) return;
+    const minimumConfidence =
+      actionId === "sample" ? 1 : actionId === "shelter" ? 50 : 55;
+    state.contingency = {
+      regionId: state.selectedRegionId,
+      actionId,
+      minimumConfidence,
+      armedCycle: state.cycle,
+    };
+    const region = getRegion(state.selectedRegionId);
+    addLog(
+      "BLUE PLANNING",
+      `${action.name} armed for ${region.code} when confidence reaches ${minimumConfidence}%.`,
+      "",
+      action.icon,
+    );
+    showFlash(`CONTINGENCY ARMED // ${region.code}`, action.icon);
+    state.selectedActionId = null;
+  }
+
+  function cancelContingency(): void {
+    if (!state.contingency) return;
+    state.contingency = null;
+    addLog("BLUE PLANNING", "Queued contingency cancelled.");
+    showFlash("CONTINGENCY CANCELLED");
+  }
+
+  function executeReadyContingency(): boolean {
+    const contingency = state.contingency;
+    if (!contingency || state.mode !== "exercise") return false;
+    const event = state.activeEvents.find(
+      (candidate) => candidate.regionId === contingency.regionId,
+    );
+    if (
+      !event ||
+      event.confidence < contingency.minimumConfidence
+    ) {
+      return false;
+    }
+    const action = defenseActions.find(
+      (candidate) => candidate.id === contingency.actionId,
+    );
+    if (
+      !action ||
+      state.assets[action.asset] < action.amount
+    ) {
+      addLog(
+        "BLUE PLANNING",
+        "Queued contingency cancelled: required asset is unavailable.",
+        "warning",
+      );
+      state.contingency = null;
+      return false;
+    }
+
+    state.contingency = null;
+    state.selectedRegionId = contingency.regionId;
+    state.selectedActionId = contingency.actionId;
+    state.locked = true;
+    const region = getRegion(contingency.regionId);
+    addLog(
+      "BLUE AUTOMATION",
+      `Confidence condition met. Executing ${action.name} for ${region.code}.`,
+      "warning",
+      action.icon,
+    );
+    contingencyTimer = setTimeout(() => {
+      contingencyTimer = null;
+      commitBlueOrder(contingency.regionId, contingency.actionId);
+    }, 420);
+    return true;
   }
 
   function setupNextCycle(): void {
@@ -440,6 +552,21 @@ export function useGame() {
     return Boolean(
       action && state.offenseAssets[action.asset] >= action.amount,
     );
+  }
+
+  function readScores(): { defense: number; red: number } {
+    return {
+      defense: state.defenseScore,
+      red: state.redScore,
+    };
+  }
+
+  function withScoreDetail(
+    details: readonly string[],
+    before: { defense: number; red: number },
+  ): string[] {
+    const scoreDetail = readScoreDelta(state, before);
+    return scoreDetail ? [...details, scoreDetail] : [...details];
   }
 
   function scheduleAiTurn(): void {
@@ -567,6 +694,14 @@ export function useGame() {
       toggleAutoplay();
       return;
     }
+    if (event.key.toLowerCase() === "c" && state.activeSide === "blue") {
+      if (state.contingency && !state.selectedActionId) {
+        cancelContingency();
+      } else {
+        queueContingency();
+      }
+      return;
+    }
 
     const region = regions[Number(event.key) - 1];
     if (region) selectRegion(region.id);
@@ -650,10 +785,12 @@ export function useGame() {
   function clearSimulationTimers(): void {
     if (aiTimer) clearTimeout(aiTimer);
     if (resolutionTimer) clearTimeout(resolutionTimer);
+    if (contingencyTimer) clearTimeout(contingencyTimer);
     for (const timer of visualEffectTimers) clearTimeout(timer);
     visualEffectTimers.clear();
     aiTimer = null;
     resolutionTimer = null;
+    contingencyTimer = null;
   }
 
   onBeforeUnmount(() => {
@@ -670,6 +807,7 @@ export function useGame() {
     visualEffects: readonly(visualEffects),
     flashMessage: readonly(flashMessage),
     flashIcon: readonly(flashIcon),
+    lastCycleReport: readonly(lastCycleReport),
     helpOpen,
     program,
     selectedRegion,
@@ -689,10 +827,71 @@ export function useGame() {
     selectRegion,
     selectAction,
     commitOrder,
+    queueContingency,
+    cancelContingency,
     toggleAutoplay,
     cycleAiSpeed,
     handleKeydown,
   };
+}
+
+interface CycleBaseline {
+  trust: number;
+  intel: number;
+  defenseScore: number;
+  redScore: number;
+}
+
+function captureCycleBaseline(state: GameState): CycleBaseline {
+  return {
+    trust: state.assets.trust,
+    intel: state.intel,
+    defenseScore: state.defenseScore,
+    redScore: state.redScore,
+  };
+}
+
+function createCycleReport(
+  cycle: number,
+  result: ReturnType<typeof resolveCycle>,
+  baseline: CycleBaseline,
+  state: GameState,
+): CycleReport {
+  const prevented = result.preventedCasualties;
+  const casualties = result.cycleCasualties;
+  return {
+    cycle,
+    casualties,
+    preventedCasualties: prevented,
+    trustSpent: Math.max(0, baseline.trust - state.assets.trust),
+    intelChange: Math.round(state.intel - baseline.intel),
+    defenseScoreChange: Math.round(
+      state.defenseScore - baseline.defenseScore,
+    ),
+    redScoreChange: Math.round(state.redScore - baseline.redScore),
+    closedEvents: result.closedEvents.length,
+    geographicPressure: result.geographicPressure,
+    summary:
+      prevented > casualties
+        ? "Protective measures prevented more modeled harm than reached the population."
+        : casualties > 0
+          ? "Residual exposure exceeded the effect of committed protection."
+          : "No population loss was recorded during this cycle.",
+  };
+}
+
+function readScoreDelta(
+  state: GameState,
+  before: { defense: number; red: number },
+): string | null {
+  const defenseDelta = Math.round(state.defenseScore - before.defense);
+  const redDelta = Math.round(state.redScore - before.red);
+  if (defenseDelta === 0 && redDelta === 0) return null;
+  return `SCORE CHANGE // DEFENSE ${formatSigned(defenseDelta)} // RED ${formatSigned(redDelta)}`;
+}
+
+function formatSigned(value: number): string {
+  return value >= 0 ? `+${value}` : String(value);
 }
 
 function normalizeConfig(config: ScenarioConfig): ScenarioConfig {

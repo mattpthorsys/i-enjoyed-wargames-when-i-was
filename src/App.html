@@ -63,11 +63,16 @@
       :ai-vs-ai="game.isAiVsAi.value"
       @select-action="game.selectAction"
       @commit="game.commitOrder"
+      @queue-contingency="game.queueContingency"
+      @cancel-contingency="game.cancelContingency"
       @toggle-autoplay="game.toggleAutoplay"
       @cycle-speed="game.cycleAiSpeed"
     />
     <IntelligencePanel :logs="game.logs.value" />
-    <ForecastPanel :state="game.state" />
+    <ForecastPanel
+      :state="game.state"
+      :report="game.lastCycleReport.value"
+    />
   </section>
 </main>
 
