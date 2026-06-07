@@ -1,4 +1,4 @@
-# WOPR Theaterwide Simulation
+# Theaterwide Biotoxic and Chemical Warfare
 
 A fictional two-seat crisis-management game inspired by cold-war command
 terminals and vector displays. Blue Command interprets uncertain reports and
