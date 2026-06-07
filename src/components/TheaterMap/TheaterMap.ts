@@ -1,4 +1,4 @@
-import { computed, defineComponent, type PropType } from "vue";
+import { computed, defineComponent, ref, type PropType } from "vue";
 
 import IconGlyph from "@/components/IconGlyph/IconGlyph.vue";
 import { regions } from "@/game/data";
@@ -66,6 +66,61 @@ export default defineComponent({
       }),
     );
 
+    const zoomLevel = ref(1.0);
+    const translateX = ref(0);
+    const translateY = ref(0);
+    const isDragging = ref(false);
+    const startX = ref(0);
+    const startY = ref(0);
+
+    function clampTranslations(): void {
+      const maxW = Math.max(200, (900 * Math.max(1.0, zoomLevel.value) - 300) / 2);
+      const maxH = Math.max(150, (560 * Math.max(1.0, zoomLevel.value) - 200) / 2);
+      translateX.value = Math.max(-maxW, Math.min(maxW, translateX.value));
+      translateY.value = Math.max(-maxH, Math.min(maxH, translateY.value));
+    }
+
+    function handleWheel(event: WheelEvent): void {
+      const zoomFactor = 0.12;
+      const prevZoom = zoomLevel.value;
+      let newZoom = zoomLevel.value;
+      if (event.deltaY < 0) {
+        newZoom = Math.min(4.0, zoomLevel.value + zoomFactor);
+      } else {
+        newZoom = Math.max(0.5, zoomLevel.value - zoomFactor);
+      }
+
+      if (newZoom !== prevZoom) {
+        zoomLevel.value = newZoom;
+        clampTranslations();
+      }
+    }
+
+    function handleMouseDown(event: MouseEvent): void {
+      isDragging.value = true;
+      startX.value = event.clientX - translateX.value;
+      startY.value = event.clientY - translateY.value;
+    }
+
+    function handleMouseMove(event: MouseEvent): void {
+      if (!isDragging.value) return;
+      translateX.value = event.clientX - startX.value;
+      translateY.value = event.clientY - startY.value;
+      clampTranslations();
+    }
+
+    function handleMouseUp(): void {
+      isDragging.value = false;
+    }
+
+    const zoomStyle = computed(() => {
+      return {
+        transform: `translate(${translateX.value}px, ${translateY.value}px) scale(${zoomLevel.value})`,
+        transformOrigin: "center center",
+        transition: isDragging.value ? "none" : "transform 0.12s ease-out",
+      };
+    });
+
     function eventForRegion(regionId: string): ActiveEvent | undefined {
       return props.events.find((event) => event.regionId === regionId);
     }
@@ -89,6 +144,13 @@ export default defineComponent({
       regions,
       routes,
       tutorialWaiting,
+      zoomLevel,
+      zoomStyle,
+      isDragging,
+      handleWheel,
+      handleMouseDown,
+      handleMouseMove,
+      handleMouseUp,
       eventForRegion,
       isCriticalRegion,
       effectStyle,

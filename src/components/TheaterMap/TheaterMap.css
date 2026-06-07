@@ -1,7 +1,7 @@
 .map-effects {
   position: absolute;
   z-index: 3;
-  inset: 30px 0 0;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -83,4 +83,39 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.map-wrap {
+  overflow: hidden;
+}
+
+.map-view-container {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-view-container.is-zoomed {
+  cursor: grab;
+}
+
+.map-view-container.is-dragging {
+  cursor: grabbing;
+}
+
+.map-zoom-content {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom-indicator {
+  color: var(--amber);
+  margin-right: auto;
+  margin-left: 12px;
 }
