@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Production output
+dist/
+
+# Test and coverage output
+coverage/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local Codex working artifacts
+work/
+outputs/
+.git-unusable-backup/
+
+# TypeScript incremental build information
+*.tsbuildinfo
