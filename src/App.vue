@@ -60,6 +60,7 @@ onBeforeUnmount(() =>
       v-else-if="game.screen.value === 'end'"
       :state="game.state"
       :assessment="game.assessment.value"
+      :history="game.turnHistory.value"
       @replay="game.replay"
       @modes="game.showModeScreen"
     />

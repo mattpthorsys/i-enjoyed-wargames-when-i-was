@@ -56,6 +56,13 @@ The configurable exercise has two seats:
 Set both seats to WOPR to observe AI against AI. Set both to Human for local
 hot-seat play.
 
+## After-Action Ledger
+
+Every Red order, Blue response, AI hold, and cycle resolution is stored in a
+chronological ledger. At the end of the exercise, select any row to inspect the
+acting side's controller, doctrine, score, resources, risk, and theater
+conditions exactly as they stood after that moment.
+
 ## Controls
 
 - `1`-`6`: select a sector

@@ -48,6 +48,10 @@ describe("application programs", () => {
     expect(wrapper.find(".end-screen h2").text()).toBe(
       "INSTRUCTION COMPLETE",
     );
+    expect(wrapper.findAll(".history-entry").length).toBeGreaterThan(4);
+    await wrapper.find(".history-entry.blue").trigger("click");
+    expect(wrapper.find(".history-inspector").text()).toContain("BLUE COMMAND");
+    expect(wrapper.find(".history-inspector").text()).toContain("PUBLIC ORDER");
     wrapper.unmount();
   });
 

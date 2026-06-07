@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import type { EndAssessment, GameState } from "@/game/types";
+import AfterActionLedger from "@/components/AfterActionLedger.vue";
+import type {
+  EndAssessment,
+  GameState,
+  TurnHistoryEntry,
+} from "@/game/types";
 
 defineProps<{
   state: GameState;
   assessment: EndAssessment;
+  history: readonly TurnHistoryEntry[];
 }>();
 
 const emit = defineEmits<{
@@ -41,6 +47,7 @@ function formatNumber(value: number): string {
         determine outcomes before a crisis begins.
       </p>
     </div>
+    <AfterActionLedger :entries="history" />
     <div class="end-buttons">
       <button class="terminal-button" type="button" @click="emit('replay')">[ REPEAT PROGRAM ]</button>
       <button class="terminal-button" type="button" @click="emit('modes')">[ SELECT NEW PROGRAM ]</button>

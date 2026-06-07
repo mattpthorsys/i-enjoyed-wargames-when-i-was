@@ -123,6 +123,44 @@ export interface CycleRecord {
   casualties: number;
 }
 
+export type HistoryActor = Side | "system";
+
+export interface HistorySnapshot {
+  cycle: number;
+  defenseScore: number;
+  redScore: number;
+  population: number;
+  casualties: number;
+  order: number;
+  medicalLoad: number;
+  intel: number;
+  escalation: number;
+  sensors: number;
+  medicalTeams: number;
+  deconUnits: number;
+  publicTrust: number;
+  initiative: number;
+  modelIntelligence: number;
+  concealment: number;
+  attribution: number;
+  activeEvents: number;
+  resolvedEvents: number;
+}
+
+export interface TurnHistoryEntry {
+  id: number;
+  sequence: number;
+  cycle: number;
+  actor: HistoryActor;
+  controller: string;
+  doctrine: string;
+  action: string;
+  regionCode: string | null;
+  result: string;
+  details: readonly string[];
+  snapshot: HistorySnapshot;
+}
+
 export interface LogEntry {
   id: number;
   day: string;

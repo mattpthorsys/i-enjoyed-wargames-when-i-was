@@ -28,6 +28,7 @@ import {
   replenishAssets,
   resolveCycle,
 } from "@/game/engine";
+import { createHistoryEntry } from "@/game/history";
 import type {
   ActionId,
   ActiveEvent,
@@ -40,6 +41,7 @@ import type {
   ScenarioConfig,
   Side,
   TutorialInput,
+  TurnHistoryEntry,
 } from "@/game/types";
 
 const AI_SPEEDS = [
@@ -60,9 +62,11 @@ export function useGame() {
   const state = reactive<GameState>(createInitialState("exercise"));
   const setupConfig = reactive<ScenarioConfig>({ ...defaultScenarioConfig });
   const logs = ref<LogEntry[]>([]);
+  const turnHistory = ref<TurnHistoryEntry[]>([]);
   const flashMessage = ref("");
   const helpOpen = ref(false);
   let nextLogId = 1;
+  let nextHistoryId = 1;
   let aiTimer: ReturnType<typeof setTimeout> | null = null;
   let resolutionTimer: ReturnType<typeof setTimeout> | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | null = null;
@@ -136,6 +140,8 @@ export function useGame() {
       createInitialState(mode, Date.now() % 2_147_483_647 || 1, config),
     );
     logs.value = [];
+    turnHistory.value = [];
+    nextHistoryId = 1;
     screen.value = "game";
 
     if (mode === "defenseTutorial") {
@@ -232,6 +238,16 @@ export function useGame() {
     if (result.createdEvent) {
       logEvent(result.createdEvent);
     }
+    const action = offenseActions.find(
+      (candidate) => candidate.id === actionId,
+    );
+    recordHistory({
+      actor: "red",
+      action: action?.name ?? actionId,
+      result: result.message,
+      details: result.details,
+      regionId,
+    });
     showFlash(result.message);
     transitionToSide("blue");
   }
@@ -245,6 +261,16 @@ export function useGame() {
     for (const detail of result.details) {
       addLog("LAB NET", detail);
     }
+    const action = defenseActions.find(
+      (candidate) => candidate.id === actionId,
+    );
+    recordHistory({
+      actor: "blue",
+      action: action?.name ?? actionId,
+      result: result.message,
+      details: result.details,
+      regionId,
+    });
     showFlash(result.message);
     resolutionTimer = setTimeout(
       finishCycle,
@@ -262,6 +288,7 @@ export function useGame() {
 
   function finishCycle(): void {
     resolutionTimer = null;
+    const resolvedCycle = state.cycle;
     const result = resolveCycle(state);
 
     for (const event of result.closedEvents) {
@@ -272,6 +299,19 @@ export function useGame() {
         event.severity >= 2 ? "critical" : "",
       );
     }
+    recordHistory({
+      actor: "system",
+      action: "CYCLE RESOLUTION",
+      result:
+        result.cycleCasualties > 0
+          ? `${result.cycleCasualties.toLocaleString("en-US")} casualties recorded.`
+          : "No casualties recorded in this cycle.",
+      details: [
+        `${result.closedEvents.length} event(s) closed.`,
+        `Medical load ${Math.round(state.medicalLoad)}%. Public order ${Math.round(state.order)}%.`,
+      ],
+      cycle: resolvedCycle,
+    });
 
     if (result.ended) {
       clearSimulationTimers();
@@ -407,6 +447,11 @@ export function useGame() {
       const move = chooseOffenderMove(state);
       if (!move) {
         addLog("WOPR-RED", "No admissible pressure order. Holding initiative.");
+        recordHistory({
+          actor: "red",
+          action: "HOLD INITIATIVE",
+          result: "No admissible Red Cell order.",
+        });
         transitionToSide("blue");
         return;
       }
@@ -424,6 +469,11 @@ export function useGame() {
       const move = chooseDefenderMove(state);
       if (!move) {
         addLog("WOPR-BLUE", "No admissible response. Holding defensive assets.");
+        recordHistory({
+          actor: "blue",
+          action: "HOLD ASSETS",
+          result: "No admissible Blue Command response.",
+        });
         state.locked = true;
         resolutionTimer = setTimeout(finishCycle, 300);
         return;
@@ -515,6 +565,17 @@ export function useGame() {
     });
   }
 
+  function recordHistory(
+    input: Omit<Parameters<typeof createHistoryEntry>[1], "id">,
+  ): void {
+    turnHistory.value.push(
+      createHistoryEntry(state, {
+        ...input,
+        id: nextHistoryId++,
+      }),
+    );
+  }
+
   function logEvent(event: ActiveEvent | null): void {
     if (!event) return;
     const region = getRegion(event.regionId);
@@ -551,6 +612,7 @@ export function useGame() {
     state,
     setupConfig,
     logs: readonly(logs),
+    turnHistory: readonly(turnHistory),
     flashMessage: readonly(flashMessage),
     helpOpen,
     program,

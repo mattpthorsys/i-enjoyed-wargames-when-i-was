@@ -30,6 +30,10 @@ usually starts here.
 The engine imports no Vue APIs. Functions accept an explicit state object and
 return useful results for logs and tests.
 
+`src/game/history.ts` creates immutable after-action snapshots. The ledger does
+not reconstruct old statistics from current state; every entry owns the values
+captured immediately after its order or resolution.
+
 ### Session orchestration
 
 `src/composables/useGame.ts` connects the engine to a live session. It owns:
