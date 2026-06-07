@@ -46,6 +46,7 @@
       :data-action="action.id"
       :disabled="actionDisabled(action)"
       @click="selectAction(action.id)"
+      @contextmenu.prevent="showActionHelp($event, action)"
     >
       <span class="action-icon-frame">
         <IconGlyph :name="action.icon" :label="action.name" :size="27" />
@@ -66,17 +67,18 @@
     type="button"
     :disabled="!canCommit"
     @click="commit"
+    @contextmenu.prevent="showCommitHelp($event)"
   >
     <IconGlyph :name="state.activeSide === 'red' ? 'offense' : 'defense'" :size="20" />
     COMMIT {{ state.activeSide === "red" ? "RED" : "BLUE" }} ORDER [ENTER]
   </button>
 
   <div v-else class="spectator-controls">
-    <button class="terminal-button" type="button" @click="toggleAutoplay">
+    <button class="terminal-button" type="button" @click="toggleAutoplay" @contextmenu.prevent="showAutoplayHelp($event)">
       <IconGlyph :name="state.autoplay ? 'pause' : 'play'" :size="17" />
       {{ state.autoplay ? "[ PAUSE ]" : "[ RESUME ]" }}
     </button>
-    <button class="terminal-button" type="button" @click="cycleSpeed">
+    <button class="terminal-button" type="button" @click="cycleSpeed" @contextmenu.prevent="showSpeedHelp($event)">
       <IconGlyph name="speed" :size="17" />
       SPEED: {{ aiSpeedLabel }}
     </button>
@@ -84,5 +86,14 @@
 
   <div class="hotkeys">
     <span>[1-6] SECTOR</span><span>[Q-Y] ORDER</span><span>[H] HELP</span><span>[M] MODES</span>
+  </div>
+
+  <!-- Custom Context Menu for Moves and Controls -->
+  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu">
+    <div class="context-menu-popup" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }">
+      <div class="context-menu-title">{{ contextMenu.title }}</div>
+      <div class="context-menu-content">{{ contextMenu.content }}</div>
+      <div class="context-menu-dismiss">[ CLICK TO CLOSE ]</div>
+    </div>
   </div>
 </aside>

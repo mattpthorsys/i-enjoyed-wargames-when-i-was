@@ -1,4 +1,4 @@
-import { defineComponent } from "vue";
+import { defineComponent, ref } from "vue";
 
 export default defineComponent({
   name: "HelpDialog",
@@ -9,6 +9,10 @@ export default defineComponent({
     close: () => true,
   },
   setup(_props, { emit }) {
-    return { close: () => emit("close") };
+    const activeTab = ref<"gameplay" | "moves" | "doctrines" | "glossary">("gameplay");
+    return {
+      activeTab,
+      close: () => emit("close"),
+    };
   },
 });

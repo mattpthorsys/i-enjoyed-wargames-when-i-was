@@ -18,6 +18,7 @@
         role="listitem"
         :data-history-id="entry.id"
         @click="selectedId = entry.id"
+        @contextmenu.prevent="showEntryHelp($event, entry)"
       >
         <span class="history-icon">
           <IconGlyph :name="entry.icon" :label="entry.action" :size="24" />
@@ -98,4 +99,13 @@
   </div>
 
   <p v-else class="dim">No player orders were recorded.</p>
+
+  <!-- Custom Context Menu for Ledger Entries -->
+  <div v-if="contextMenu?.show" class="context-menu-backdrop" @click="closeContextMenu" @contextmenu.prevent="closeContextMenu">
+    <div class="context-menu-popup" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }">
+      <div class="context-menu-title">{{ contextMenu.title }}</div>
+      <div class="context-menu-content">{{ contextMenu.content }}</div>
+      <div class="context-menu-dismiss">[ CLICK TO CLOSE ]</div>
+    </div>
+  </div>
 </section>

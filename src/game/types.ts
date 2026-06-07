@@ -101,6 +101,7 @@ export interface DefenseActionDefinition {
   costLabel: string;
   asset: DefenseAssetId;
   amount: number;
+  description: string;
 }
 
 export interface OffenseActionDefinition {

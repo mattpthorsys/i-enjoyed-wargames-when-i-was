@@ -6,4 +6,7 @@ export default defineComponent({
     clock: { type: String, required: true },
     phase: { type: String, required: true },
   },
+  emits: {
+    "open-help": () => true,
+  },
 });

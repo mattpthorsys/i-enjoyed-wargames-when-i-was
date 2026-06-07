@@ -1,6 +1,6 @@
 <div class="crt" aria-hidden="true" />
 <main id="app-shell">
-  <TopBar :clock="clock" :phase="phase" />
+  <TopBar :clock="clock" :phase="phase" @open-help="game.helpOpen.value = true" />
 
   <BootScreen
     v-if="game.screen.value === 'boot'"
