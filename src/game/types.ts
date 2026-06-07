@@ -29,6 +29,33 @@ export type OffenseActionId =
 
 export type ActionId = DefenseActionId | OffenseActionId;
 
+export type IconName =
+  | "sample"
+  | "medical"
+  | "shelter"
+  | "decon"
+  | "broadcast"
+  | "hold"
+  | "recon"
+  | "feint"
+  | "pressure"
+  | "surge"
+  | "noise"
+  | "system"
+  | "event"
+  | "resolve"
+  | "defense"
+  | "offense"
+  | "combined"
+  | "human"
+  | "ai"
+  | "evidence"
+  | "protection"
+  | "deception"
+  | "play"
+  | "pause"
+  | "speed";
+
 export type DefenseAssetId = "sensors" | "medical" | "decon" | "trust";
 
 export type OffenseAssetId = "initiative" | "intelligence" | "concealment";
@@ -68,6 +95,7 @@ export interface Region {
 
 export interface DefenseActionDefinition {
   id: DefenseActionId;
+  icon: IconName;
   key: string;
   name: string;
   costLabel: string;
@@ -77,6 +105,7 @@ export interface DefenseActionDefinition {
 
 export interface OffenseActionDefinition {
   id: OffenseActionId;
+  icon: IconName;
   key: string;
   name: string;
   costLabel: string;
@@ -152,6 +181,7 @@ export interface TurnHistoryEntry {
   sequence: number;
   cycle: number;
   actor: HistoryActor;
+  icon: IconName;
   controller: string;
   doctrine: string;
   action: string;
@@ -165,8 +195,17 @@ export interface LogEntry {
   id: number;
   day: string;
   source: string;
+  icon: IconName;
   message: string;
   level: "" | "warning" | "critical";
+}
+
+export interface VisualEffect {
+  id: number;
+  regionId: string;
+  side: Side | "system";
+  icon: IconName;
+  label: string;
 }
 
 export interface TutorialStep {

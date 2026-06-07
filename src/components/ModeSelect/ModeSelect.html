@@ -1,0 +1,25 @@
+<section class="mode-screen">
+  <p class="eyebrow">SELECT PROGRAM</p>
+  <h2>AVAILABLE THEATER PROJECTIONS</h2>
+  <div class="mode-grid">
+    <button
+      v-for="[mode, program] in modes"
+      :key="mode"
+      class="mode-card"
+      :class="{ recommended: mode === 'defenseTutorial' }"
+      type="button"
+      :data-mode="mode"
+      @click="selectMode(mode)"
+    >
+      <span class="choice-icon">
+        <IconGlyph :name="modeIcons[mode]" :label="program.shortName" :size="34" />
+      </span>
+      <span class="mode-code">{{ program.code }}</span>
+      <strong>{{ program.shortName }}</strong>
+      <small>{{ program.description }}</small>
+    </button>
+  </div>
+  <p class="mode-note">
+    ALL AGENTS, LOCATIONS, AND HOSTILE ACTIONS ARE ABSTRACT SIMULATION VARIABLES.
+  </p>
+</section>

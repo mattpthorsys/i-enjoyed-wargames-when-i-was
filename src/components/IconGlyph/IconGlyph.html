@@ -1,0 +1,12 @@
+<svg
+  class="icon-glyph"
+  viewBox="0 0 24 24"
+  :width="size"
+  :height="size"
+  :aria-hidden="label ? undefined : true"
+  :aria-label="label || undefined"
+  role="img"
+>
+  <title v-if="label">{{ label }}</title>
+  <path :d="path" />
+</svg>

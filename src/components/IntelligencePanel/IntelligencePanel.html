@@ -1,0 +1,16 @@
+<section class="panel event-panel">
+  <h2>INTELLIGENCE TRAFFIC</h2>
+  <div class="event-log" aria-live="polite">
+    <div
+      v-for="entry in logs"
+      :key="entry.id"
+      class="log-row"
+      :class="entry.level"
+    >
+      <IconGlyph :name="entry.icon" :label="entry.source" :size="16" />
+      <span>{{ entry.day }}</span>
+      <span class="source">{{ entry.source }}</span>
+      <span>{{ entry.message }}</span>
+    </div>
+  </div>
+</section>

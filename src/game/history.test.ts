@@ -10,6 +10,7 @@ describe("turn history", () => {
     const entry = createHistoryEntry(state, {
       id: 1,
       actor: "red",
+      icon: "pressure",
       action: "APPLY PRESSURE",
       result: "Pressure applied.",
       regionId: "coast",
@@ -23,5 +24,6 @@ describe("turn history", () => {
     expect(entry.snapshot.initiative).toBe(7);
     expect(entry.snapshot.attribution).toBe(15);
     expect(entry.regionCode).toBe("C-ARC");
+    expect(entry.icon).toBe("pressure");
   });
 });

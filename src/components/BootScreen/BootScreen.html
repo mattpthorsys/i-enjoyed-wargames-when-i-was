@@ -1,0 +1,13 @@
+<section class="boot-screen">
+  <div class="boot-log" aria-live="polite">
+    {{ visibleLines.join("\n") }}
+  </div>
+  <button
+    v-if="ready"
+    class="terminal-button"
+    type="button"
+    @click="enter"
+  >
+    [ ENTER SIMULATION ]
+  </button>
+</section>

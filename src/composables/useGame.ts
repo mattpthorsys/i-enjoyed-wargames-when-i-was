@@ -36,12 +36,14 @@ import type {
   GameMode,
   GameScreen,
   GameState,
+  IconName,
   LogEntry,
   OffenseActionId,
   ScenarioConfig,
   Side,
   TutorialInput,
   TurnHistoryEntry,
+  VisualEffect,
 } from "@/game/types";
 
 const AI_SPEEDS = [
@@ -63,13 +65,17 @@ export function useGame() {
   const setupConfig = reactive<ScenarioConfig>({ ...defaultScenarioConfig });
   const logs = ref<LogEntry[]>([]);
   const turnHistory = ref<TurnHistoryEntry[]>([]);
+  const visualEffects = ref<VisualEffect[]>([]);
   const flashMessage = ref("");
+  const flashIcon = ref<IconName>("system");
   const helpOpen = ref(false);
   let nextLogId = 1;
   let nextHistoryId = 1;
+  let nextVisualEffectId = 1;
   let aiTimer: ReturnType<typeof setTimeout> | null = null;
   let resolutionTimer: ReturnType<typeof setTimeout> | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | null = null;
+  const visualEffectTimers = new Set<ReturnType<typeof setTimeout>>();
 
   const program = computed(() => programs[state.mode]);
   const selectedRegion = computed(() =>
@@ -141,6 +147,7 @@ export function useGame() {
     );
     logs.value = [];
     turnHistory.value = [];
+    visualEffects.value = [];
     nextHistoryId = 1;
     screen.value = "game";
 
@@ -230,25 +237,32 @@ export function useGame() {
     regionId: string,
     actionId: OffenseActionId,
   ): void {
+    const action = offenseActions.find(
+      (candidate) => candidate.id === actionId,
+    );
     const result = applyOffenseOrder(state, regionId, actionId);
-    addLog("RED COMMAND", result.message, "critical");
+    addLog("RED COMMAND", result.message, "critical", action?.icon);
     for (const detail of result.details) {
-      addLog("RED ANALYSIS", detail);
+      addLog("RED ANALYSIS", detail, "", action?.icon);
     }
     if (result.createdEvent) {
       logEvent(result.createdEvent);
     }
-    const action = offenseActions.find(
-      (candidate) => candidate.id === actionId,
-    );
     recordHistory({
       actor: "red",
+      icon: action?.icon ?? "offense",
       action: action?.name ?? actionId,
       result: result.message,
       details: result.details,
       regionId,
     });
-    showFlash(result.message);
+    showVisualEffect(
+      regionId,
+      "red",
+      action?.icon ?? "offense",
+      action?.name ?? actionId,
+    );
+    showFlash(result.message, action?.icon ?? "offense");
     transitionToSide("blue");
   }
 
@@ -256,22 +270,29 @@ export function useGame() {
     regionId: string,
     actionId: DefenseActionId,
   ): void {
-    const result = applyDefenseOrder(state, regionId, actionId);
-    addLog("BLUE COMMAND", result.message, "warning");
-    for (const detail of result.details) {
-      addLog("LAB NET", detail);
-    }
     const action = defenseActions.find(
       (candidate) => candidate.id === actionId,
     );
+    const result = applyDefenseOrder(state, regionId, actionId);
+    addLog("BLUE COMMAND", result.message, "warning", action?.icon);
+    for (const detail of result.details) {
+      addLog("LAB NET", detail, "", action?.icon);
+    }
     recordHistory({
       actor: "blue",
+      icon: action?.icon ?? "defense",
       action: action?.name ?? actionId,
       result: result.message,
       details: result.details,
       regionId,
     });
-    showFlash(result.message);
+    showVisualEffect(
+      regionId,
+      "blue",
+      action?.icon ?? "defense",
+      action?.name ?? actionId,
+    );
+    showFlash(result.message, action?.icon ?? "defense");
     resolutionTimer = setTimeout(
       finishCycle,
       isAiVsAi.value ? 350 : 650,
@@ -301,6 +322,7 @@ export function useGame() {
     }
     recordHistory({
       actor: "system",
+      icon: "resolve",
       action: "CYCLE RESOLUTION",
       result:
         result.cycleCasualties > 0
@@ -449,6 +471,7 @@ export function useGame() {
         addLog("WOPR-RED", "No admissible pressure order. Holding initiative.");
         recordHistory({
           actor: "red",
+          icon: "hold",
           action: "HOLD INITIATIVE",
           result: "No admissible Red Cell order.",
         });
@@ -464,6 +487,8 @@ export function useGame() {
       addLog(
         "WOPR-RED",
         `Doctrine selected ${action?.name ?? move.actionId} for ${region.code}.`,
+        "",
+        action?.icon,
       );
     } else {
       const move = chooseDefenderMove(state);
@@ -471,6 +496,7 @@ export function useGame() {
         addLog("WOPR-BLUE", "No admissible response. Holding defensive assets.");
         recordHistory({
           actor: "blue",
+          icon: "hold",
           action: "HOLD ASSETS",
           result: "No admissible Blue Command response.",
         });
@@ -487,6 +513,8 @@ export function useGame() {
       addLog(
         "WOPR-BLUE",
         `Doctrine selected ${action?.name ?? move.actionId} for ${region.code}.`,
+        "",
+        action?.icon,
       );
     }
 
@@ -555,11 +583,13 @@ export function useGame() {
     source: string,
     message: string,
     level: LogEntry["level"] = "",
+    icon: IconName = "system",
   ): void {
     logs.value.unshift({
       id: nextLogId++,
       day: `D+${String(Math.floor((state.cycle - 1) / 4)).padStart(2, "0")}`,
       source,
+      icon,
       message,
       level,
     });
@@ -583,11 +613,33 @@ export function useGame() {
       region.code,
       event.signal,
       event.severity >= 2 ? "warning" : "",
+      "event",
     );
   }
 
-  function showFlash(message: string): void {
+  function showVisualEffect(
+    regionId: string,
+    side: Side | "system",
+    icon: IconName,
+    label: string,
+  ): void {
+    const id = nextVisualEffectId++;
+    visualEffects.value.push({ id, regionId, side, icon, label });
+    const timer = setTimeout(() => {
+      visualEffects.value = visualEffects.value.filter(
+        (effect) => effect.id !== id,
+      );
+      visualEffectTimers.delete(timer);
+    }, 1_650);
+    visualEffectTimers.add(timer);
+  }
+
+  function showFlash(
+    message: string,
+    icon: IconName = "system",
+  ): void {
     flashMessage.value = message;
+    flashIcon.value = icon;
     if (flashTimer) clearTimeout(flashTimer);
     flashTimer = setTimeout(() => {
       flashMessage.value = "";
@@ -598,6 +650,8 @@ export function useGame() {
   function clearSimulationTimers(): void {
     if (aiTimer) clearTimeout(aiTimer);
     if (resolutionTimer) clearTimeout(resolutionTimer);
+    for (const timer of visualEffectTimers) clearTimeout(timer);
+    visualEffectTimers.clear();
     aiTimer = null;
     resolutionTimer = null;
   }
@@ -613,7 +667,9 @@ export function useGame() {
     setupConfig,
     logs: readonly(logs),
     turnHistory: readonly(turnHistory),
+    visualEffects: readonly(visualEffects),
     flashMessage: readonly(flashMessage),
+    flashIcon: readonly(flashIcon),
     helpOpen,
     program,
     selectedRegion,

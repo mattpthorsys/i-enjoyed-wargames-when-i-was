@@ -1,0 +1,88 @@
+<aside class="panel command-panel" :class="`${state.activeSide}-command`">
+  <h2>
+    {{ state.activeSide === "red" ? "RED OFFENSIVE COMMAND" : "BLUE DEFENSIVE COMMAND" }}
+  </h2>
+  <div class="phase-strip" :class="state.activeSide">
+    {{ state.activeSide === "red" ? "SELECT ABSTRACT PRESSURE" : "SELECT PROTECTIVE RESPONSE" }}
+  </div>
+  <h2 class="sector-title">
+    {{ selectedRegion ? `${selectedRegion.code} // ${selectedRegion.name}` : "NO SECTOR SELECTED" }}
+  </h2>
+  <div class="sector-readout">
+    <template v-if="selectedRegion">
+      <div class="readout-grid">
+        <span>POPULATION</span><span>{{ selectedRegion.populationMillions.toFixed(1) }}M</span>
+        <span>DENSITY</span><span>{{ selectedRegion.density }}</span>
+        <span>ATMOSPHERE</span><span>{{ selectedRegion.weather }}</span>
+        <span>INDICATOR</span><span>{{ selectedEvent ? "ACTIVE" : "NONE" }}</span>
+        <span>CONFIDENCE</span><span>{{ selectedEvent ? `${selectedEvent.confidence}%` : "--" }}</span>
+        <span>EVENT AGE</span><span>{{ selectedEvent ? `${selectedEvent.age} CYCLES` : "--" }}</span>
+      </div>
+      <p :class="{ dim: !selectedEvent }" class="sector-signal">
+        {{ selectedEvent?.signal ?? (
+          state.activeSide === "red"
+            ? "No current event. Sector is available for an abstract exercise order."
+            : "No current report. Absence of a report is not evidence of safety."
+        ) }}
+      </p>
+    </template>
+    <template v-else>
+      <p>Select a sector on the map.</p>
+      <p class="dim">Keys [1]-[6] select sectors.</p>
+    </template>
+  </div>
+
+  <h2 class="subhead">{{ state.activeSide === "red" ? "OFFENSIVE OPTIONS" : "DEFENSIVE OPTIONS" }}</h2>
+  <div class="actions">
+    <button
+      v-for="action in actions"
+      :key="action.id"
+      class="action"
+      :class="{
+        selected: state.selectedActionId === action.id,
+        'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'action' && tutorialStep.target === action.id,
+      }"
+      type="button"
+      :data-action="action.id"
+      :disabled="actionDisabled(action)"
+      @click="selectAction(action.id)"
+    >
+      <span class="action-icon-frame">
+        <IconGlyph :name="action.icon" :label="action.name" :size="27" />
+        <kbd>{{ action.key }}</kbd>
+      </span>
+      <span class="action-copy">
+        <b>{{ action.name }}</b>
+        <span>{{ action.costLabel }}</span>
+        <small v-if="'description' in action">{{ action.description }}</small>
+      </span>
+    </button>
+  </div>
+
+  <button
+    v-if="!aiVsAi"
+    class="commit-button"
+    :class="{ 'tutorial-target': state.mode !== 'exercise' && tutorialStep?.type === 'commit' }"
+    type="button"
+    :disabled="!canCommit"
+    @click="commit"
+  >
+    <IconGlyph :name="state.activeSide === 'red' ? 'offense' : 'defense'" :size="20" />
+    COMMIT {{ state.activeSide === "red" ? "RED" : "BLUE" }} ORDER [ENTER]
+  </button>
+
+  <div v-else class="spectator-controls">
+    <button class="terminal-button" type="button" @click="toggleAutoplay">
+      <IconGlyph :name="state.autoplay ? 'pause' : 'play'" :size="17" />
+      {{ state.autoplay ? "[ PAUSE ]" : "[ RESUME ]" }}
+    </button>
+    <button class="terminal-button" type="button" @click="cycleSpeed">
+      <IconGlyph name="speed" :size="17" />
+      SPEED: {{ aiSpeedLabel }}
+    </button>
+  </div>
+
+  <div class="hotkeys">
+    <span>[1-6] SECTOR</span><span>[Q-Y] ORDER</span><span>[H] HELP</span><span>[M] MODES</span>
+  </div>
+</aside>

@@ -1,0 +1,10 @@
+.icon-glyph {
+  display: block;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-width: 1.55;
+  vector-effect: non-scaling-stroke;
+}

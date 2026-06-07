@@ -3,12 +3,14 @@ import type {
   GameState,
   HistoryActor,
   HistorySnapshot,
+  IconName,
   TurnHistoryEntry,
 } from "./types";
 
 export interface HistoryEntryInput {
   id: number;
   actor: HistoryActor;
+  icon?: IconName;
   action: string;
   result: string;
   details?: string[];
@@ -55,6 +57,7 @@ export function createHistoryEntry(
     sequence: input.id,
     cycle: input.cycle ?? state.cycle,
     actor: input.actor,
+    icon: input.icon ?? defaultActorIcon(input.actor),
     controller,
     doctrine,
     action: input.action,
@@ -63,6 +66,12 @@ export function createHistoryEntry(
     details: [...(input.details ?? [])],
     snapshot: createHistorySnapshot(state),
   };
+}
+
+function defaultActorIcon(actor: HistoryActor): IconName {
+  if (actor === "blue") return "defense";
+  if (actor === "red") return "offense";
+  return "resolve";
 }
 
 function actorDescription(

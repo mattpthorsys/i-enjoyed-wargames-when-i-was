@@ -1,0 +1,11 @@
+.mode-card .choice-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--dim);
+}
+
+.mode-card:hover .choice-icon,
+.mode-card:focus .choice-icon {
+  color: var(--bright);
+}

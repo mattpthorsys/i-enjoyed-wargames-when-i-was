@@ -1,0 +1,42 @@
+.history-entry {
+  grid-template-columns: 34px 1fr;
+}
+
+.history-icon {
+  display: grid;
+  grid-row: 1 / 5;
+  align-self: stretch;
+  place-items: center;
+  border-right: 1px solid rgba(100, 255, 147, 0.14);
+  color: var(--dim);
+}
+
+.history-entry.red .history-icon {
+  color: var(--red);
+}
+
+.history-entry.blue .history-icon {
+  color: var(--green);
+}
+
+.history-entry.system .history-icon {
+  color: var(--amber);
+}
+
+.inspector-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  color: var(--amber);
+}
+
+.history-inspector.blue .inspector-icon {
+  color: var(--green);
+}
+
+.history-inspector.red .inspector-icon {
+  color: var(--red);
+}

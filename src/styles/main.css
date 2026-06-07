@@ -291,7 +291,7 @@ h2 {
 
 .setup-choice strong {
   display: block;
-  margin-bottom: 9px;
+  margin-bottom: 5px;
   color: var(--bright);
   letter-spacing: 0.12em;
 }

@@ -56,17 +56,18 @@ export const regions: Region[] = [
 ];
 
 export const defenseActions: DefenseActionDefinition[] = [
-  { id: "sample", key: "Q", name: "FIELD SAMPLE", costLabel: "1 SENSOR", asset: "sensors", amount: 1 },
-  { id: "medical", key: "W", name: "STAGE MEDICAL", costLabel: "1 TEAM", asset: "medical", amount: 1 },
-  { id: "shelter", key: "E", name: "ISSUE SHELTER ORDER", costLabel: "3 TRUST", asset: "trust", amount: 3 },
-  { id: "decon", key: "R", name: "DEPLOY DECONTAMINATION", costLabel: "1 UNIT", asset: "decon", amount: 1 },
-  { id: "broadcast", key: "T", name: "PUBLIC BROADCAST", costLabel: "2 TRUST", asset: "trust", amount: 2 },
-  { id: "hold", key: "Y", name: "HOLD / PRESERVE ASSETS", costLabel: "NO COST", asset: "trust", amount: 0 },
+  { id: "sample", icon: "sample", key: "Q", name: "FIELD SAMPLE", costLabel: "1 SENSOR", asset: "sensors", amount: 1 },
+  { id: "medical", icon: "medical", key: "W", name: "STAGE MEDICAL", costLabel: "1 TEAM", asset: "medical", amount: 1 },
+  { id: "shelter", icon: "shelter", key: "E", name: "ISSUE SHELTER ORDER", costLabel: "3 TRUST", asset: "trust", amount: 3 },
+  { id: "decon", icon: "decon", key: "R", name: "DEPLOY DECONTAMINATION", costLabel: "1 UNIT", asset: "decon", amount: 1 },
+  { id: "broadcast", icon: "broadcast", key: "T", name: "PUBLIC BROADCAST", costLabel: "2 TRUST", asset: "trust", amount: 2 },
+  { id: "hold", icon: "hold", key: "Y", name: "HOLD / PRESERVE ASSETS", costLabel: "NO COST", asset: "trust", amount: 0 },
 ];
 
 export const offenseActions: OffenseActionDefinition[] = [
   {
     id: "recon",
+    icon: "recon",
     key: "Q",
     name: "PROBE READINESS",
     costLabel: "1 INITIATIVE",
@@ -76,6 +77,7 @@ export const offenseActions: OffenseActionDefinition[] = [
   },
   {
     id: "feint",
+    icon: "feint",
     key: "W",
     name: "CREATE FEINT",
     costLabel: "1 INITIATIVE",
@@ -85,6 +87,7 @@ export const offenseActions: OffenseActionDefinition[] = [
   },
   {
     id: "pressure",
+    icon: "pressure",
     key: "E",
     name: "APPLY PRESSURE",
     costLabel: "2 INITIATIVE",
@@ -94,6 +97,7 @@ export const offenseActions: OffenseActionDefinition[] = [
   },
   {
     id: "surge",
+    icon: "surge",
     key: "R",
     name: "CONCENTRATE EFFORT",
     costLabel: "3 INITIATIVE",
@@ -103,6 +107,7 @@ export const offenseActions: OffenseActionDefinition[] = [
   },
   {
     id: "noise",
+    icon: "noise",
     key: "T",
     name: "INFORMATION NOISE",
     costLabel: "2 CONCEALMENT",

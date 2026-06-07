@@ -28,7 +28,11 @@ describe("application programs", () => {
 
     await wrapper.find('[data-region="central"]').trigger("click");
     await wrapper.find('[data-action="sample"]').trigger("click");
+    expect(
+      wrapper.find('[data-action="sample"] .icon-glyph').exists(),
+    ).toBe(true);
     await wrapper.find(".commit-button").trigger("click");
+    expect(wrapper.find('[data-effect-icon="sample"]').exists()).toBe(true);
     await vi.advanceTimersByTimeAsync(700);
 
     await wrapper.find('[data-action="shelter"]').trigger("click");
@@ -49,6 +53,7 @@ describe("application programs", () => {
       "INSTRUCTION COMPLETE",
     );
     expect(wrapper.findAll(".history-entry").length).toBeGreaterThan(4);
+    expect(wrapper.find(".history-entry .icon-glyph").exists()).toBe(true);
     await wrapper.find(".history-entry.blue").trigger("click");
     expect(wrapper.find(".history-inspector").text()).toContain("BLUE COMMAND");
     expect(wrapper.find(".history-inspector").text()).toContain("PUBLIC ORDER");
@@ -101,6 +106,7 @@ describe("application programs", () => {
     await vi.advanceTimersByTimeAsync(4_800);
     expect(wrapper.find(".event-log").text()).toContain("WOPR-RED");
     expect(wrapper.find(".event-log").text()).toContain("WOPR-BLUE");
+    expect(wrapper.find(".event-log .icon-glyph").exists()).toBe(true);
 
     const controls = wrapper.findAll(".spectator-controls button");
     expect(controls).toHaveLength(2);
